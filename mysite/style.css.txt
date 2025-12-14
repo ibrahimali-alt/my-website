@@ -1,0 +1,1214 @@
+/* الأنماط العامة وإعادة الضبط */
+:root {
+    --primary-color: #ff9800;
+    --secondary-color: #2196f3;
+    --background-color: #f0f2f5;
+    --card-background: #ffffff;
+    --text-color: #333333;
+    --light-text-color: #777777;
+    --success-color: #4CAF50;
+    --error-color: #f44336;
+    --warning-color: #ff9800;
+    --border-color: #e0e0e0;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Arial', sans-serif;
+    direction: rtl;
+}
+
+body {
+    background-color: var(--background-color);
+    color: var(--text-color);
+}
+
+.app-container {
+    max-width: 450px;
+    margin: 0 auto;
+    background-color: var(--card-background);
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* الرأس */
+.app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 15px;
+    background-color: var(--primary-color);
+    color: white;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.app-header h1 {
+    font-size: 1.2em;
+    font-weight: bold;
+}
+
+.logo-placeholder {
+    font-size: 1.5em;
+    font-weight: bold;
+}
+
+.back-btn {
+    font-size: 1.2em;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+}
+
+/* شريط التنقل السفلي */
+.bottom-navbar {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background-color: var(--card-background);
+    border-top: 1px solid var(--border-color);
+    padding: 5px 0;
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+}
+
+.nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    cursor: pointer;
+    color: var(--light-text-color);
+    transition: color 0.3s;
+    flex: 1;
+    padding: 5px 0;
+    position: relative;
+}
+
+.nav-item i {
+    font-size: 1.2em;
+    margin-bottom: 3px;
+}
+
+.nav-item span {
+    font-size: 0.7em;
+}
+
+.nav-item.active {
+    color: var(--primary-color);
+}
+
+.badge {
+    position: absolute;
+    top: 2px;
+    left: 50%;
+    transform: translateX(30px);
+    background-color: var(--error-color);
+    color: white;
+    font-size: 0.7em;
+    border-radius: 50%;
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+
+/* المحتوى والشاشات */
+.app-content {
+    flex-grow: 1;
+    padding: 0;
+    position: relative;
+    overflow-x: hidden;
+}
+
+.screen {
+    padding: 15px;
+    position: absolute;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: var(--background-color);
+    transform: translateX(100%);
+    transition: transform 0.3s ease-in-out;
+    overflow-y: auto;
+}
+
+.screen.active {
+    transform: translateX(0);
+}
+
+/* الأنماط المشتركة */
+.section-title {
+    font-size: 1.1em;
+    color: var(--primary-color);
+    margin: 15px 0 10px;
+    padding-bottom: 5px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.submit-btn {
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1em;
+    transition: background-color 0.3s;
+    margin-top: 10px;
+    width: 100%;
+}
+
+.submit-btn:hover {
+    background-color: #e68a00;
+}
+
+.submit-btn:disabled {
+    background-color: #cccccc;
+    cursor: not-allowed;
+}
+
+.form-card {
+    background-color: var(--card-background);
+    padding: 15px;
+    border-radius: 10px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.form-card input, .form-card textarea, .form-card select {
+    padding: 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    width: 100%;
+    font-size: 0.9em;
+}
+
+.form-card textarea {
+    resize: vertical;
+    min-height: 80px;
+}
+
+.simple-list {
+    list-style: none;
+    padding: 0;
+}
+
+.simple-list li {
+    background-color: var(--card-background);
+    padding: 10px 15px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    border-right: 4px solid var(--secondary-color);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.simple-list li:hover {
+    background-color: var(--background-color);
+}
+
+.simple-list li i {
+    margin-left: 10px;
+    color: var(--secondary-color);
+}
+
+/* قائمة "المزيد" */
+.menu-list li {
+    padding: 12px 15px;
+    font-weight: bold;
+    color: var(--text-color);
+    border-right: 4px solid var(--primary-color);
+}
+
+.menu-list li i {
+    color: var(--primary-color);
+}
+
+.menu-list .logout-link {
+    border-right-color: var(--error-color);
+    color: white;
+    background-color: var(--error-color);
+    margin-top: 15px;
+}
+.menu-list .logout-link i {
+    color: white;
+}
+
+.custom-file-upload-label {
+    display: block;
+    padding: 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    background-color: var(--background-color);
+    cursor: pointer;
+    color: var(--light-text-color);
+    text-align: center;
+    transition: background-color 0.2s;
+    font-size: 0.9em;
+}
+.custom-file-upload-label i {
+    margin-left: 5px;
+    color: var(--secondary-color);
+}
+.custom-file-upload-label:hover {
+    background-color: #e9ecef;
+}
+
+/* شاشة الرئيسية */
+.ad-carousel {
+    background-color: var(--secondary-color);
+    color: white;
+    padding: 10px;
+    border-radius: 8px;
+    margin-bottom: 15px;
+    overflow: hidden;
+}
+
+.carousel-content {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9em;
+}
+
+.ad-item, .winner-announcement {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+}
+
+.winner-announcement img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    margin-left: 10px;
+    border: 2px solid white;
+}
+
+.competition-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.competition-card {
+    background-color: var(--card-background);
+    border-radius: 10px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.2s;
+    border: 1px solid var(--border-color);
+    position: relative;
+}
+.competition-card:hover {
+    transform: translateY(-2px);
+}
+
+/* نمط مسابقات "قريباً" */
+.coming-soon-card {
+    filter: grayscale(1);
+    opacity: 0.8;
+    pointer-events: none; /* تعطيل النقر */
+}
+.coming-soon-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background-color: #333;
+    color: white;
+    padding: 5px 10px;
+    border-radius: 5px;
+    font-weight: bold;
+    z-index: 5;
+    font-size: 0.8em;
+}
+
+.competition-card img {
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
+}
+
+.comp-info {
+    padding: 10px;
+}
+
+.comp-info h3 {
+    font-size: 1.1em;
+    margin-bottom: 5px;
+    color: var(--text-color);
+}
+
+.comp-info .price-tag {
+    font-size: 1.3em;
+    font-weight: bold;
+    color: var(--success-color);
+}
+.comp-info .price-tag.entry-price {
+    color: var(--primary-color);
+    font-size: 1em;
+    font-weight: normal;
+}
+
+.progress-bar-small {
+    background-color: #eee;
+    height: 6px;
+    border-radius: 3px;
+    margin-top: 8px;
+    overflow: hidden;
+}
+.progress-bar-small .fill {
+    height: 100%;
+    background-color: var(--secondary-color);
+    width: 0;
+    transition: width 0.3s ease;
+}
+
+/* شاشة التفاصيل */
+.detail-card {
+    background-color: var(--card-background);
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.product-image-large {
+    width: 100%;
+    max-height: 250px;
+    object-fit: contain;
+    border-radius: 8px;
+    margin-bottom: 15px;
+}
+.entry-price-large {
+    font-size: 1.5em;
+    margin: 10px 0;
+}
+.detail-description {
+    background-color: var(--background-color);
+    padding: 15px;
+    border-radius: 8px;
+    margin-top: 15px;
+    width: 100%;
+}
+.detail-description h3 {
+    margin-bottom: 5px;
+    color: var(--secondary-color);
+}
+
+.detail-progress-bar-container {
+    width: 100%;
+    margin: 10px 0;
+    font-size: 0.9em;
+}
+.detail-progress-bar-container span {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+}
+.detail-progress-bar-container .progress-bar-base {
+    background-color: var(--border-color);
+    position: relative;
+    height: 10px;
+    border-radius: 5px;
+    overflow: hidden;
+}
+.detail-progress-bar-container .progress-bar-fill {
+    height: 100%;
+    background-color: var(--primary-color);
+    border-radius: 5px;
+    transition: width 0.5s ease-in-out;
+}
+
+/* شاشة المحفظة */
+.balance-card {
+    background: linear-gradient(45deg, var(--secondary-color), #00bcd4);
+    color: white;
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+.balance-card h3 {
+    margin-bottom: 5px;
+}
+.balance-amount {
+    font-size: 2.5em;
+    font-weight: bold;
+}
+.transaction-list {
+    list-style: none;
+    padding: 0;
+}
+.transaction-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px dashed var(--border-color);
+    font-size: 0.9em;
+}
+.transaction-list li:last-child {
+    border-bottom: none;
+}
+.transaction-list li.charge {
+    border-right: 4px solid var(--success-color);
+    padding-right: 8px;
+}
+.transaction-list li.debit {
+    border-right: 4px solid var(--error-color);
+    padding-right: 8px;
+}
+.charge-info-box {
+    background-color: #fffde7;
+    border: 1px dashed #ffeb3b;
+    padding: 15px;
+    border-radius: 8px;
+    text-align: center;
+    margin-bottom: 15px;
+}
+
+/* شاشات المصادقة */
+.auth-screen {
+    position: fixed !important;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.8) !important;
+    z-index: 100;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transform: none !important;
+    padding: 0;
+}
+.auth-container {
+    width: 90%;
+    max-width: 350px;
+    background-color: var(--card-background);
+    border-radius: 15px;
+    padding: 25px;
+    box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+    animation: slideIn 0.3s ease;
+}
+.auth-header {
+    text-align: center;
+    margin-bottom: 20px;
+}
+.auth-header h2 {
+    color: var(--primary-color);
+    margin-bottom: 15px;
+}
+#auth-switcher {
+    display: flex;
+    background-color: var(--background-color);
+    border-radius: 8px;
+    overflow: hidden;
+}
+#auth-switcher button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    background-color: var(--background-color);
+    cursor: pointer;
+    font-weight: bold;
+    transition: all 0.3s;
+}
+#auth-switcher button.active {
+    background-color: var(--primary-color);
+    color: white;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+#login-form, #register-form, #forgot-password-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 20px;
+}
+.auth-help-link {
+    font-size: 0.8em;
+    color: var(--secondary-color);
+    text-align: center;
+    margin-top: 10px;
+    cursor: pointer;
+    text-decoration: underline;
+    transition: color 0.2s;
+}
+.auth-help-link:hover {
+    color: var(--primary-color);
+}
+.back-to-main {
+    background-color: transparent;
+    color: var(--secondary-color);
+    border: none;
+    margin-top: 15px;
+    cursor: pointer;
+    font-size: 0.9em;
+    text-decoration: underline;
+}
+.back-to-main:hover {
+    color: var(--primary-color);
+}
+
+/* شاشة الـ Quiz */
+.quiz-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.quiz-timer-container {
+    width: 100%;
+    height: 30px;
+    background-color: var(--border-color);
+    border-radius: 15px;
+    margin-bottom: 20px;
+    overflow: hidden;
+    position: relative;
+}
+.quiz-timer-fill {
+    height: 100%;
+    background-color: var(--success-color);
+    width: 100%;
+    transition: width 1s linear;
+}
+.quiz-timer-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-weight: bold;
+    color: white;
+    text-shadow: 0 0 3px rgba(0, 0, 0, 0.5);
+}
+.quiz-card {
+    background-color: var(--card-background);
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    width: 100%;
+}
+.question-text {
+    font-size: 1.1em;
+    font-weight: bold;
+    margin-bottom: 20px;
+    text-align: center;
+    color: var(--secondary-color);
+}
+.answers-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.answer-btn {
+    margin-top: 0 !important;
+    padding: 12px;
+    font-size: 1.05em;
+    background-color: var(--secondary-color);
+    transition: background-color 0.1s;
+}
+.answer-btn:hover {
+    background-color: #1976d2;
+}
+.answer-btn.correct {
+    background-color: var(--success-color);
+}
+.answer-btn.incorrect {
+    background-color: var(--error-color);
+}
+.answer-btn:disabled {
+    cursor: not-allowed;
+}
+
+/* شاشة التنبيه (Toast) */
+.app-toast {
+    position: fixed;
+    top: 15px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    padding: 10px 20px;
+    border-radius: 8px;
+    color: white;
+    font-weight: bold;
+    text-align: center;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+    display: none;
+    animation: fadein 0.5s, fadeout 0.5s 2.5s;
+}
+
+.app-toast.success { background-color: var(--success-color); }
+.app-toast.error { background-color: var(--error-color); }
+.app-toast.info { background-color: var(--secondary-color); }
+.app-toast.warning { background-color: var(--warning-color); }
+
+/* شاشة الملف الشخصي */
+.profile-header {
+    text-align: center;
+    padding: 15px 0 20px;
+    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 15px;
+}
+.profile-image {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin-bottom: 10px;
+    border: 3px solid var(--primary-color);
+}
+.light-text {
+    color: var(--light-text-color);
+    font-size: 0.9em;
+}
+
+/* أنماط المدير */
+.admin-grid-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 15px;
+    list-style: none;
+    padding: 0;
+}
+.admin-grid-list li {
+    background-color: #fff3e0;
+    color: #ff9800;
+    padding: 15px;
+    border-radius: 10px;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    font-weight: bold;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    min-height: 100px;
+}
+.admin-grid-list li:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+}
+.admin-grid-list li i {
+    font-size: 1.8em;
+    margin-bottom: 10px;
+    color: #f57f17;
+}
+
+.admin-list li {
+    background-color: #fcfcfc;
+    border-right-color: var(--secondary-color);
+}
+.admin-list li:hover {
+    background-color: #f0f2f5;
+}
+
+.list-item-pending {
+    border-right-color: #ffc107 !important;
+}
+
+.list-item-replied {
+    border-right-color: var(--success-color) !important;
+}
+
+.list-item-banned {
+    border-right-color: var(--error-color) !important;
+}
+
+.admin-list button {
+    padding: 5px 10px;
+    font-size: 0.8em;
+    border-radius: 5px;
+    border: none;
+    color: white;
+    cursor: pointer;
+    margin-left: 5px;
+    transition: opacity 0.2s;
+}
+.admin-list button:hover {
+    opacity: 0.9;
+}
+
+.admin-link {
+    background-color: #ffc107 !important;
+    border-right-color: #f57f17 !important;
+    color: #333 !important;
+}
+.admin-link i {
+    color: #f57f17 !important;
+}
+
+/* Chat Styles */
+.chat-container {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px;
+    background-color: #f9f9f9;
+    border-radius: 10px;
+    height: 400px;
+    overflow-y: auto;
+    border: 1px solid var(--border-color);
+}
+
+.chat-message {
+    max-width: 80%;
+    padding: 10px;
+    border-radius: 10px;
+    font-size: 0.9em;
+    position: relative;
+    word-wrap: break-word;
+    animation: fadeInUp 0.3s ease;
+}
+
+.chat-message.user {
+    align-self: flex-end;
+    background-color: var(--secondary-color);
+    color: white;
+    border-bottom-left-radius: 0;
+}
+
+.chat-message.admin {
+    align-self: flex-start;
+    background-color: #e0e0e0;
+    color: #333;
+    border-bottom-right-radius: 0;
+}
+
+.chat-input-area {
+    display: flex;
+    gap: 5px;
+    margin-top: 10px;
+}
+
+.chat-input-area input {
+    flex-grow: 1;
+    padding: 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border-color);
+    font-size: 0.9em;
+}
+
+.chat-input-area button {
+    background-color: var(--primary-color);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+.chat-input-area button:hover {
+    background-color: #e68a00;
+}
+.chat-img {
+    max-width: 100%;
+    border-radius: 5px;
+    margin-top: 5px;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+.chat-img:hover {
+    transform: scale(1.02);
+}
+
+/* Modal and Split View for Admin Details */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background-color: rgba(0, 0, 0, 0.4); 
+    padding-top: 60px;
+}
+
+.modal-content {
+    background-color: #fefefe;
+    margin: 5% auto;
+    padding: 20px;
+    border-radius: 10px;
+    border: 1px solid #888;
+    width: 90%;
+    max-width: 450px;
+    position: relative;
+    animation-name: animatetop;
+    animation-duration: 0.4s;
+}
+
+.modal-large {
+    max-width: 700px; /* Wider for the split view */
+}
+
+@keyframes animatetop {
+    from {top: -300px; opacity: 0}
+    to {top: 0; opacity: 1}
+}
+
+@keyframes slideIn {
+    from {transform: translateY(-20px); opacity: 0}
+    to {transform: translateY(0); opacity: 1}
+}
+
+@keyframes fadeInUp {
+    from {transform: translateY(10px); opacity: 0}
+    to {transform: translateY(0); opacity: 1}
+}
+
+.close-btn {
+    color: #aaa;
+    float: left;
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.close-btn:hover,
+.close-btn:focus {
+    color: #000;
+    text-decoration: none;
+}
+
+.split-container {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+    max-height: 400px;
+    overflow-y: auto;
+    padding: 5px;
+}
+.split-col {
+    flex: 1;
+    min-width: 250px;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 10px;
+}
+.winner-col { 
+    background-color: #e8f5e9; 
+    border-color: var(--success-color);
+}
+.loser-col { 
+    background-color: #ffebee; 
+    border-color: var(--error-color);
+}
+.split-col h4 {
+    text-align: center;
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(0,0,0,0.1);
+    padding-bottom: 5px;
+    color: #333;
+}
+.split-list div {
+    background: white;
+    padding: 8px;
+    margin-bottom: 5px;
+    border-radius: 5px;
+    font-size: 0.85em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid #eee;
+}
+
+/* إدارة طلبات استعادة كلمات المرور */
+.password-recovery-card {
+    background-color: #fff;
+    border: 2px solid #ff9800;
+    border-radius: 10px;
+    padding: 15px;
+    margin-bottom: 15px;
+    animation: fadeInUp 0.3s ease;
+}
+
+.password-recovery-card h4 {
+    color: #ff9800;
+    margin-bottom: 10px;
+    font-size: 1em;
+}
+
+.password-recovery-card .recovery-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 10px;
+}
+
+.password-recovery-card .recovery-actions button {
+    padding: 8px 15px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.9em;
+    transition: opacity 0.2s;
+}
+
+.password-recovery-card .recovery-actions button:hover {
+    opacity: 0.9;
+}
+
+/* إدارة المستخدمين المحسنة */
+.user-status-badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 0.75em;
+    font-weight: bold;
+    margin-right: 5px;
+}
+
+.user-status-active {
+    background-color: var(--success-color);
+    color: white;
+}
+
+.user-status-banned {
+    background-color: var(--error-color);
+    color: white;
+}
+
+.user-id-badge {
+    background-color: #e3f2fd;
+    color: var(--secondary-color);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.75em;
+    font-weight: bold;
+    margin-right: 5px;
+}
+
+.action-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 10px;
+}
+.action-box {
+    border: 1px solid #ddd;
+    padding: 10px;
+    border-radius: 5px;
+    text-align: center;
+    background-color: #f9f9f9;
+    transition: transform 0.2s;
+}
+.action-box:hover {
+    transform: translateY(-2px);
+}
+.action-box p { 
+    font-size: 0.8em; 
+    margin-bottom: 5px; 
+    color: #666; 
+}
+.small-btn {
+    width: 100%;
+    padding: 5px;
+    margin-top: 3px;
+    font-size: 0.8em;
+    border: none;
+    border-radius: 3px;
+    color: white;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+.small-btn:hover {
+    opacity: 0.9;
+}
+.success-btn { background-color: var(--success-color); }
+.info-btn { background-color: var(--secondary-color); }
+.primary-btn { background-color: var(--primary-color); }
+.warning-btn { background-color: var(--warning-color); }
+.error-btn { background-color: var(--error-color); }
+
+#user-actions-btns-container .user-action-btns {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    margin-bottom: 15px;
+}
+
+#user-actions-btns-container .user-action-btns button {
+    flex: 1;
+    margin-top: 0;
+}
+
+/* تحسينات للعناصر الصغيرة */
+.input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.input-group select {
+    padding: 10px;
+    border: 1px solid var(--border-color);
+    border-radius: 5px;
+    background-color: white;
+    cursor: pointer;
+}
+
+.input-group small {
+    color: var(--light-text-color);
+    font-size: 0.8em;
+}
+
+/* تحسينات للشاشات الصغيرة */
+@media (max-width: 400px) {
+    .app-container {
+        max-width: 100%;
+    }
+    
+    .modal-large {
+        width: 95%;
+        max-width: 95%;
+    }
+    
+    .split-container {
+        flex-direction: column;
+    }
+    
+    .admin-grid-list {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .action-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* تأثيرات الرسوم المتحركة */
+@keyframes fadein {
+    from {opacity: 0;}
+    to {opacity: 1;}
+}
+
+@keyframes fadeout {
+    from {opacity: 1;}
+    to {opacity: 0;}
+}
+
+/* تحسينات التمرير */
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
+
+/* رسائل الحالة */
+.status-message {
+    padding: 10px;
+    border-radius: 5px;
+    margin: 10px 0;
+    text-align: center;
+    font-weight: bold;
+}
+
+.status-success {
+    background-color: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.status-error {
+    background-color: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+.status-warning {
+    background-color: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeaa7;
+}
+
+.status-info {
+    background-color: #d1ecf1;
+    color: #0c5460;
+    border: 1px solid #bee5eb;
+}
+
+/* تحسينات للأزرار */
+button:active {
+    transform: scale(0.98);
+}
+
+button:focus {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+/* تنسيقات النصوص */
+.text-center {
+    text-align: center;
+}
+
+.text-right {
+    text-align: right;
+}
+
+.text-left {
+    text-align: left;
+}
+
+.mt-10 {
+    margin-top: 10px;
+}
+
+.mb-10 {
+    margin-bottom: 10px;
+}
+
+.mt-20 {
+    margin-top: 20px;
+}
+
+.mb-20 {
+    margin-bottom: 20px;
+}
+
+/* رسائل المساعدة */
+.help-text {
+    font-size: 0.8em;
+    color: var(--light-text-color);
+    margin-top: 5px;
+}
+
+.help-text i {
+    margin-left: 5px;
+    color: var(--secondary-color);
+}

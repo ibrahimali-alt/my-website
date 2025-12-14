@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مسابقات الأبطال</title>
+    
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+</head>
+<body>
+
+    <div id="app-toast" class="app-toast"></div>
+
+    <!-- شاشة استعادة كلمة المرور -->
+    <div id="forgot-password-screen" class="screen auth-screen" style="display: none;">
+        <div class="auth-container">
+            <div class="auth-header">
+                <h2>استعادة كلمة المرور</h2>
+            </div>
+            
+            <form id="forgot-password-form" class="form-card" style="margin-top: 20px;">
+                <input type="tel" name="phone" placeholder="رقم الهاتف المسجل" required>
+                <input type="email" name="email" placeholder="البريد الإلكتروني (إن وجد)">
+                <button type="submit" class="submit-btn">استعادة كلمة المرور</button>
+                <p class="auth-help-link" onclick="document.getElementById('forgot-password-screen').style.display='none'; document.getElementById('auth-screen').style.display='flex';">العودة لتسجيل الدخول</p>
+            </form>
+        </div>
+    </div>
+
+    <div id="auth-screen" class="screen auth-screen" style="display: none;">
+        <div class="auth-container">
+            <div class="auth-header">
+                <h2>أهلاً بك في مسابقات الأبطال</h2>
+                <div id="auth-switcher">
+                    <button class="active" onclick="App.Auth.switchForm('login')">الدخول</button>
+                    <button onclick="App.Auth.switchForm('register')">إنشاء حساب</button>
+                </div>
+            </div>
+            
+            <form id="login-form" style="display: flex;">
+                <input type="tel" name="phone" placeholder="رقم الهاتف (مثال: 011...)" required>
+                <input type="password" name="password" placeholder="كلمة المرور" required>
+                <button type="submit" class="submit-btn">تسجيل الدخول</button>
+                <p class="auth-help-link" onclick="document.getElementById('auth-screen').style.display='none'; document.getElementById('forgot-password-screen').style.display='flex';">نسيت كلمة المرور؟</p>
+            </form>
+            
+            <form id="register-form" style="display: none;">
+                <input type="text" name="fullName" placeholder="الاسم الكامل" required>
+                <input type="email" name="email" placeholder="البريد الإلكتروني (اختياري)">
+                
+                <div style="width:100%; text-align:right;">
+                    <small style="color: var(--primary-color); font-weight:bold;">* تأكد من كتابة رقم الهاتف بشكل صحيح</small>
+                </div>
+                <input type="tel" name="phone" placeholder="رقم الهاتف" required>
+                
+                <div class="input-group">
+                    <select name="gender" required>
+                        <option value="">اختر الجنس</option>
+                        <option value="male">ذكر</option>
+                        <option value="female">أنثى</option>
+                    </select>
+                </div>
+                <input type="password" name="password" placeholder="كلمة المرور" required>
+                <input type="password" name="confirmPassword" placeholder="تأكيد كلمة المرور" required>
+                <button type="submit" class="submit-btn">إنشاء حساب</button>
+            </form>
+            
+            <button class="back-to-main" onclick="document.getElementById('auth-screen').style.display='none'">تصفح كزائر</button>
+        </div>
+    </div>
+    
+    <div class="app-container">
+        
+        <header class="app-header">
+            <div id="back-button" class="back-btn" onclick="App.Navigation.goBack()" style="display: none;">
+                <i class="fas fa-arrow-right"></i>
+            </div>
+            <h1 id="screen-title">الرئيسية</h1>
+            <div class="logo-placeholder">م.أ</div>
+        </header>
+        
+        <main class="app-content">
+            
+            <div id="main-screen" class="screen active" data-title="الرئيسية">
+                <div class="ad-carousel">
+                    <div id="ad-content" class="carousel-content"></div>
+                </div>
+                
+                <h2 class="section-title">المسابقات المتاحة</h2>
+                <div id="competitions-list" class="competition-list"></div>
+            </div>
+
+            <div id="competition-details-screen" class="screen" data-title="تفاصيل المسابقة">
+                <div class="detail-card">
+                    <img id="detail-product-image" src="" alt="صورة المنتج" class="product-image-large">
+                    <h2 id="detail-product-name" style="text-align: center;"></h2>
+                    <p class="price-info">قيمة الجائزة: <span class="market-price" id="detail-market-price"></span> جنيهاً</p>
+                    <p class="entry-price-large">رسوم الدخول: <span class="price-highlight" id="detail-entry-price"></span> جنيهاً</p>
+                    
+                    <div class="detail-progress-bar-container">
+                        <span>نسبة الاكتمال:</span>
+                        <div class="progress-bar-base">
+                            <div id="detail-progress-fill" class="progress-bar-fill" style="width: 0%;"></div>
+                        </div>
+                    </div>
+
+                    <div class="detail-description">
+                        <h3>الوصف:</h3>
+                        <p id="detail-description"></p>
+                    </div>
+
+                    <p id="enrollment-message" style="display: none; color: var(--error-color); text-align: center; margin-top: 10px;"></p>
+                    
+                    <button id="enroll-button" class="submit-btn full-width" onclick="App.Quiz.startQuiz(App.Navigation.currentCompID)">ادخل المسابقة الآن</button>
+                </div>
+            </div>
+
+            <div id="wallet-screen" class="screen" data-title="المحفظة والرصيد">
+                <div class="balance-card">
+                    <h3>رصيدك الحالي</h3>
+                    <p class="balance-amount"><span id="current-balance">0.00</span> جنيه</p>
+                </div>
+                
+                <h3 class="section-title">سجل المعاملات</h3>
+                <ul id="transaction-list" class="transaction-list">
+                    <li>لا توجد معاملات حتى الآن.</li>
+                </ul>
+
+                <h3 class="section-title" style="margin-top: 20px;">شحن الرصيد</h3>
+                <div class="charge-info-box">
+                    <p>يمكنك شحن رصيدك عبر تحويل فودافون كاش إلى الرقم:</p>
+                    <strong id="vodafone-cash-number">010xxxxxx</strong>
+                    <p style="font-size: 0.9em; margin-top: 10px;">بعد التحويل، املأ النموذج أدناه لتأكيد الشحن.</p>
+                </div>
+                
+                <form id="charge-form" class="form-card">
+                    <input type="number" step="0.01" min="1" name="amount" placeholder="المبلغ الذي قمت بتحويله (جنيه)" required>
+                    <label for="charge-image-file" class="custom-file-upload-label">
+                        <i class="fas fa-camera"></i> <span id="charge-file-name">صورة إثبات التحويل (إجباري)</span>
+                    </label>
+                    <input type="file" id="charge-image-file" name="image" accept="image/*" required style="display: none;">
+                    
+                    <button type="submit" class="submit-btn">إرسال طلب الشحن</button>
+                </form>
+            </div>
+
+            <div id="suggestion-screen" class="screen" data-title="الاقتراحات">
+                <p>نرحب بأي اقتراحات لتطوير التطبيق.</p>
+                <form id="suggestion-form" class="form-card">
+                    <input type="text" placeholder="عنوان الاقتراح" required>
+                    <textarea rows="5" placeholder="تفاصيل الاقتراح" required></textarea>
+                    <button type="submit" class="submit-btn">إرسال الاقتراح</button>
+                </form>
+                <h3 class="section-title" style="margin-top: 20px;">سجل اقتراحاتك</h3>
+                <ul id="user-suggestions-list" class="simple-list"></ul>
+            </div>
+
+            <div id="notifications-screen" class="screen" data-title="الإشعارات">
+                <ul id="notifications-list" class="simple-list"></ul>
+            </div>
+
+            <div id="more-screen" class="screen" data-title="المزيد">
+                <ul class="simple-list menu-list">
+                    <li id="admin-panel-link" class="admin-link" style="display: none;" onclick="App.Navigation.showScreen('admin-dashboard')">
+                        <i class="fas fa-crown"></i> لوحة تحكم المدير
+                    </li>
+                    <li onclick="App.Navigation.showScreen('profile-screen')">
+                        <i class="fas fa-user-circle"></i> حسابي الشخصي
+                    </li>
+                    <li onclick="App.Navigation.showScreen('about-us-screen')">
+                        <i class="fas fa-info-circle"></i> من نحن
+                    </li>
+                    <li onclick="App.Navigation.showScreen('contact-us-screen')">
+                        <i class="fas fa-headset"></i> تواصل معنا
+                    </li>
+                    <li id="auth-action-link">
+                        <i class="fas fa-sign-in-alt"></i> تسجيل الدخول
+                    </li>
+                </ul>
+            </div>
+
+            <div id="profile-screen" class="screen" data-title="حسابي الشخصي">
+                <div class="profile-header">
+                    <img id="profile-image-view" src="" alt="صورة المستخدم" class="profile-image">
+                    <h2 id="profile-full-name"></h2>
+                    <p id="profile-phone-email" class="light-text"></p>
+                </div>
+
+                <h3 class="section-title">تعديل البيانات</h3>
+                <form id="profile-form" class="form-card">
+                    <input type="text" name="fullName" placeholder="الاسم الكامل" required>
+                    <input type="email" name="email" placeholder="البريد الإلكتروني">
+                    <div class="input-group">
+                        <select name="gender" required>
+                            <option value="male">ذكر</option>
+                            <option value="female">أنثى</option>
+                        </select>
+                    </div>
+                    <input type="password" name="password" placeholder="كلمة المرور الجديدة (اتركها فارغة لعدم التغيير)">
+                    <label for="profile-image-file" class="custom-file-upload-label">
+                        <i class="fas fa-image"></i> تغيير صورة الحساب
+                    </label>
+                    <input type="file" id="profile-image-file" name="profileImage" accept="image/*" style="display: none;">
+                    
+                    <button type="submit" class="submit-btn">حفظ التعديلات</button>
+                </form>
+            </div>
+
+            <div id="about-us-screen" class="screen" data-title="من نحن">
+                <div id="about-us-content" class="form-card"></div>
+            </div>
+
+            <div id="contact-us-screen" class="screen" data-title="تواصل معنا">
+                <p>للاستفسارات، الشكاوى، أو أي مساعدة أخرى.</p>
+                <form id="contact-us-form" class="form-card">
+                    <input type="text" placeholder="العنوان (مثال: استفسار عن مسابقة)" required>
+                    <textarea rows="5" placeholder="تفاصيل الرسالة" required></textarea>
+                     <label for="contact-image-file" class="custom-file-upload-label" style="font-size: 0.9em;">
+                        <i class="fas fa-paperclip"></i> إرفاق صورة (اختياري)
+                    </label>
+                    <input type="file" id="contact-image-file" name="image" accept="image/*" style="display: none;">
+                    <button type="submit" class="submit-btn">إرسال الرسالة</button>
+                </form>
+
+                <h3 class="section-title" style="margin-top: 20px;">محادثاتك</h3>
+                <ul id="user-messages-list" class="simple-list"></ul>
+            </div>
+            
+            <div id="message-details-screen" class="screen" data-title="المحادثة">
+                <div id="message-chat-container" class="chat-container">
+                    </div>
+                <form id="reply-message-form" class="chat-input-area">
+                    <input type="text" placeholder="اكتب ردك هنا..." required>
+                    <button type="submit"><i class="fas fa-paper-plane"></i></button>
+                </form>
+            </div>
+
+            <div id="quiz-screen" class="screen" data-title="تحدي المسابقة">
+                <div class="quiz-container">
+                    <h2 id="quiz-product-name" style="text-align: center; margin-bottom: 20px;">اسم المسابقة</h2>
+                    
+                    <div class="quiz-timer-container">
+                        <div class="quiz-timer-fill" id="quiz-timer-fill"></div>
+                        <span class="quiz-timer-text" id="quiz-timer-text">30</span>
+                    </div>
+
+                    <div class="quiz-card">
+                        <p id="question-text" class="question-text">نص السؤال</p>
+                        <div id="answers-container" class="answers-container"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="admin-dashboard" class="screen" data-title="لوحة تحكم المدير">
+                <ul class="admin-grid-list">
+                    <li onclick="App.Navigation.showScreen('admin-competitions')">
+                        <i class="fas fa-trophy"></i> إدارة المسابقات
+                    </li>
+                    <li onclick="App.Navigation.showScreen('admin-users')">
+                        <i class="fas fa-users"></i> إدارة المستخدمين
+                    </li>
+                    <li onclick="App.Navigation.showScreen('admin-charge-requests')">
+                        <i class="fas fa-credit-card"></i> طلبات الشحن
+                        <span id="pending-charge-count" class="badge">0</span>
+                    </li>
+                    <li onclick="App.Navigation.showScreen('admin-messages')">
+                        <i class="fas fa-envelope-open-text"></i> رسائل الدعم
+                    </li>
+                    <li onclick="App.Navigation.showScreen('admin-password-recovery')">
+                        <i class="fas fa-key"></i> استعادة كلمات المرور
+                        <span id="password-recovery-count" class="badge">0</span>
+                    </li>
+                    <li onclick="App.Navigation.showScreen('admin-suggestions')">
+                        <i class="fas fa-lightbulb"></i> الاقتراحات
+                    </li>
+                    <li onclick="App.Navigation.showScreen('admin-ads')">
+                        <i class="fas fa-bullhorn"></i> الإعلانات
+                    </li>
+                    <li onclick="App.Navigation.showScreen('admin-questions')">
+                        <i class="fas fa-question-circle"></i> بنك الأسئلة
+                    </li>
+                    <li onclick="App.Navigation.showScreen('admin-notifications')">
+                        <i class="fas fa-bell"></i> إرسال إشعارات
+                    </li>
+                    <li onclick="App.Navigation.showScreen('admin-settings')">
+                        <i class="fas fa-cogs"></i> الإعدادات العامة
+                    </li>
+                </ul>
+            </div>
+
+            <div id="admin-competitions" class="screen" data-title="إدارة المسابقات">
+                <h3 class="section-title">المسابقات الحالية</h3>
+                <ul id="admin-comp-list" class="simple-list admin-list"></ul>
+                <button class="submit-btn" style="margin-top: 20px;" onclick="App.Navigation.showScreen('admin-add-competition')">إضافة مسابقة جديدة</button>
+            </div>
+            
+            <div id="admin-add-competition" class="screen" data-title="إضافة مسابقة">
+                <form id="add-comp-form" class="form-card">
+                    <input type="text" name="name" placeholder="اسم المسابقة (الجائزة)" required>
+                    <label for="comp-image-file" class="custom-file-upload-label">
+                        <i class="fas fa-image"></i> <span id="comp-file-name">صورة الجائزة</span>
+                    </label>
+                    <input type="file" id="comp-image-file" name="image" accept="image/*" required style="display: none;">
+                    <input type="number" name="prizeValue" step="1" min="1" placeholder="قيمة الجائزة السوقية" required>
+                    <input type="number" name="entryPrice" step="0.01" min="0.01" placeholder="سعر الدخول" required>
+                    <input type="number" name="maxParticipants" step="1" min="1" placeholder="الحد الأقصى للمشتركين" required>
+                    
+                    <select name="status" required>
+                        <option value="active">فعالة (Active)</option>
+                        <option value="soon">قريباً (Coming Soon)</option>
+                    </select>
+                    
+                    <textarea rows="4" name="description" placeholder="وصف تفصيلي للمسابقة" required></textarea>
+                    
+                    <button type="submit" class="submit-btn">حفظ وإضافة المسابقة</button>
+                </form>
+            </div>
+
+            <div id="admin-users" class="screen" data-title="إدارة المستخدمين">
+                <input type="text" id="user-search-input" placeholder="ابحث باسم أو هاتف المستخدم" onkeyup="App.Admin.Users.renderList(this.value)" style="padding: 10px; margin-bottom: 15px;">
+                <h3 class="section-title">قائمة المستخدمين</h3>
+                <ul id="admin-user-list" class="simple-list admin-list"></ul>
+            </div>
+
+            <div id="admin-charge-requests" class="screen" data-title="طلبات الشحن">
+                <h3 class="section-title">الطلبات المعلقة</h3>
+                <ul id="charge-requests-list" class="transaction-list"></ul>
+            </div>
+
+            <div id="admin-messages" class="screen" data-title="رسائل الدعم">
+                <h3 class="section-title">رسائل المستخدمين الواردة</h3>
+                <ul id="admin-messages-list" class="simple-list admin-list"></ul>
+            </div>
+            
+            <div id="admin-password-recovery" class="screen" data-title="استعادة كلمات المرور">
+                <h3 class="section-title">طلبات استعادة كلمات المرور</h3>
+                <div id="password-recovery-list" class="form-card" style="max-height: 400px; overflow-y: auto;">
+                    <!-- سيتم تعبئتها جافاسكريبت -->
+                </div>
+            </div>
+            
+            <div id="admin-message-chat-screen" class="screen" data-title="محادثة الدعم">
+                 <div id="admin-chat-container" class="chat-container"></div>
+                 <form id="admin-reply-form" class="chat-input-area">
+                    <input type="text" placeholder="الرد كإدارة..." required>
+                    <button type="submit"><i class="fas fa-paper-plane"></i></button>
+                </form>
+            </div>
+
+            <div id="admin-suggestions" class="screen" data-title="اقتراحات المستخدمين">
+                <h3 class="section-title">الاقتراحات الواردة</h3>
+                <ul id="admin-suggestions-list" class="simple-list admin-list"></ul>
+            </div>
+
+            <div id="admin-ads" class="screen" data-title="الإعلانات والفائزون">
+                <h3 class="section-title">إضافة/تعديل الإعلانات</h3>
+                <form id="add-ad-form" class="form-card">
+                    <input type="text" name="title" placeholder="عنوان الإعلان" required>
+                    <label for="ad-image-file" class="custom-file-upload-label">
+                        <i class="fas fa-image"></i> <span id="ad-file-name">صورة الإعلان</span>
+                    </label>
+                    <input type="file" id="ad-image-file" name="image" accept="image/*" required style="display: none;">
+                    <input type="url" name="link" placeholder="رابط الإعلان (اختياري)">
+                    <button type="submit" class="submit-btn">حفظ الإعلان</button>
+                </form>
+                <h3 class="section-title" style="margin-top: 20px;">الإعلانات الحالية</h3>
+                <ul id="admin-ads-list" class="simple-list admin-list"></ul>
+            </div>
+
+            <div id="admin-questions" class="screen" data-title="بنك الأسئلة العالمي">
+                <h3 class="section-title">إضافة سؤال جديد (عشوائي لجميع المسابقات)</h3>
+                <form id="add-question-form" class="form-card">
+                    <textarea name="question" rows="2" placeholder="نص السؤال" required></textarea>
+                    <input type="text" name="A" placeholder="الإجابة أ" required>
+                    <input type="text" name="B" placeholder="الإجابة ب" required>
+                    <input type="text" name="C" placeholder="الإجابة ج" required>
+                    <input type="text" name="D" placeholder="الإجابة د" required>
+                    <select name="correctAnswer" required>
+                        <option value="">الإجابة الصحيحة</option>
+                        <option value="A">أ</option>
+                        <option value="B">ب</option>
+                        <option value="C">ج</option>
+                        <option value="D">د</option>
+                    </select>
+                    <button type="submit" class="submit-btn">حفظ في البنك العام</button>
+                </form>
+
+                <h3 class="section-title" style="margin-top: 20px;">قائمة الأسئلة المخزنة</h3>
+                <ul id="admin-questions-list" class="simple-list admin-list"></ul>
+            </div>
+
+            <div id="admin-notifications" class="screen" data-title="إرسال إشعارات">
+                <form id="send-notification-form" class="form-card">
+                    <select name="target" id="notification-target-select" onchange="App.Admin.Notifications.toggleUserSelect(this.value)">
+                        <option value="all">جميع المستخدمين</option>
+                        <option value="single">مستخدم محدد</option>
+                    </select>
+                    <div id="single-user-select-container" style="display: none;">
+                        <input type="text" id="notify-user-search" placeholder="ابحث باسم أو هاتف المستخدم" oninput="App.Admin.Notifications.searchUsers(this.value)">
+                        <select name="userId" id="notification-user-select" required disabled>
+                            <option value="">اختر المستخدم</option>
+                        </select>
+                    </div>
+                    <textarea name="message" rows="3" placeholder="نص الإشعار" required></textarea>
+                    <button type="submit" class="submit-btn">إرسال الإشعار الآن</button>
+                </form>
+            </div>
+
+            <div id="admin-settings" class="screen" data-title="الإعدادات العامة">
+                <h3 class="section-title">إعدادات الرصيد</h3>
+                <form id="settings-form" class="form-card">
+                    <label for="vodafone-cash-number-input">رقم فودافون كاش:</label>
+                    <input type="tel" id="vodafone-cash-number-input" name="vodafoneCash" placeholder="رقم فودافون كاش">
+
+                    <h3 class="section-title" style="margin-top: 15px;">إعدادات من نحن</h3>
+                    <label for="about-us-content-input">محتوى "من نحن":</label>
+                    <textarea rows="5" id="about-us-content-input" name="aboutUsContent" placeholder="محتوى صفحة من نحن"></textarea>
+                    
+                    <button type="submit" class="submit-btn">حفظ الإعدادات</button>
+                </form>
+            </div>
+            
+            <div id="admin-comp-details-modal" class="modal">
+                <div class="modal-content modal-large">
+                    <span class="close-btn" onclick="document.getElementById('admin-comp-details-modal').style.display='none'">&times;</span>
+                    <h3 id="admin-comp-title">تفاصيل المسابقة</h3>
+                    <p id="admin-comp-profit" style="color: var(--success-color); font-weight: bold; margin-bottom: 15px;"></p>
+                    
+                    <div class="split-container">
+                        <div class="split-col winner-col">
+                            <h4><i class="fas fa-check-circle"></i> الفائزون (إجابات صحيحة)</h4>
+                            <div id="admin-winners-list" class="split-list"></div>
+                        </div>
+                        <div class="split-col loser-col">
+                            <h4><i class="fas fa-times-circle"></i> الخاسرون</h4>
+                            <div id="admin-losers-list" class="split-list"></div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 20px; border-top: 1px solid #ccc; padding-top:10px;">
+                        <h4 style="margin-bottom:10px;">إجراءات إدارية:</h4>
+                        
+                        <div class="action-grid">
+                            <div class="action-box">
+                                <p>مكافأة المشاركين:</p>
+                                <button onclick="App.Admin.Competitions.showBulkCredit('correct')" class="small-btn success-btn">شحن للفائزين</button>
+                                <button onclick="App.Admin.Competitions.showBulkCredit('all')" class="small-btn info-btn">شحن للجميع</button>
+                            </div>
+                            
+                            <div class="action-box">
+                                <p>إنهاء المسابقة:</p>
+                                <button onclick="App.Admin.Competitions.announceSpecificWinner()" class="small-btn primary-btn">إعلان فائز محدد</button>
+                                <button onclick="App.Admin.Competitions.continueWinnersOnly()" class="small-btn warning-btn">تصفية للفائزين فقط</button>
+                            </div>
+
+                            <div class="action-box">
+                                <p>منطقة الخطر:</p>
+                                <button onclick="App.Admin.Competitions.cancelCompetition()" class="small-btn error-btn">إلغاء المسابقة وحذفها</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="admin-user-details-modal" class="modal">
+                <div class="modal-content modal-large">
+                    <span class="close-btn" onclick="document.getElementById('admin-user-details-modal').style.display='none'">&times;</span>
+                    <h3 id="admin-user-details-title">تفاصيل المستخدم</h3>
+                    
+                    <div class="split-container">
+                        <div class="split-col" style="background-color: #f0f8ff;">
+                            <h4><i class="fas fa-user-circle"></i> البيانات الشخصية</h4>
+                            <div id="admin-user-personal-info" class="split-list"></div>
+                        </div>
+                        <div class="split-col" style="background-color: #fffaf0;">
+                            <h4><i class="fas fa-wallet"></i> البيانات المالية</h4>
+                            <div id="admin-user-financial-info" class="split-list"></div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 20px; border-top: 1px solid #ccc; padding-top:10px;">
+                        <h4 style="margin-bottom:10px;">إجراءات إدارية:</h4>
+                        
+                        <div class="action-grid">
+                            <div class="action-box">
+                                <p>إدارة الرصيد:</p>
+                                <button onclick="App.Admin.Users.showCreditForm('deposit')" class="small-btn success-btn">شحن رصيد</button>
+                                <button onclick="App.Admin.Users.showCreditForm('withdraw')" class="small-btn warning-btn">سحب رصيد</button>
+                            </div>
+                            
+                            <div class="action-box">
+                                <p>إدارة الحساب:</p>
+                                <button onclick="App.Admin.Users.toggleUserStatus()" id="toggle-user-status-btn" class="small-btn primary-btn">حظر المستخدم</button>
+                                <button onclick="App.Admin.Users.resetUserPassword()" class="small-btn info-btn">إعادة تعيين كلمة المرور</button>
+                            </div>
+
+                            <div class="action-box">
+                                <p>منطقة الخطر:</p>
+                                <button onclick="App.Admin.Users.deleteUser()" class="small-btn error-btn">حذف المستخدم</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="user-credit-modal" class="modal">
+                <div class="modal-content">
+                    <span class="close-btn" onclick="document.getElementById('user-credit-modal').style.display='none'">&times;</span>
+                    <h3 id="credit-modal-title">إدارة رصيد المستخدم</h3>
+                    <form id="user-credit-form" class="form-card">
+                        <input type="number" id="credit-amount" step="0.01" min="0.01" placeholder="المبلغ" required>
+                        <textarea id="credit-note" rows="2" placeholder="ملاحظة (اختياري)"></textarea>
+                        <button type="submit" id="credit-submit-btn" class="submit-btn">تطبيق</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="pick-winner-modal" class="modal">
+                 <div class="modal-content">
+                    <span class="close-btn" onclick="document.getElementById('pick-winner-modal').style.display='none'">&times;</span>
+                    <h3>اختر الفائز لإعلانه</h3>
+                    <select id="pick-winner-select" style="width:100%; padding:10px; margin:10px 0;"></select>
+                    <button onclick="App.Admin.Competitions.confirmAnnounceWinner()" class="submit-btn">نشر الفائز</button>
+                 </div>
+            </div>
+
+            <div id="charge-image-modal" class="modal">
+                <div class="modal-content" style="max-width: 90%; text-align: center;">
+                    <span class="close-btn" onclick="document.getElementById('charge-image-modal').style.display='none'">&times;</span>
+                    <h3 style="margin-bottom: 10px;">عرض الصورة</h3>
+                    <img id="image-preview-large" src="" alt="صورة" style="max-width: 100%; height: auto; border-radius: 8px;">
+                </div>
+            </div>
+
+        </main>
+        
+        <nav class="bottom-navbar">
+            <div class="nav-item active" onclick="App.Navigation.showScreen('main-screen')">
+                <i class="fas fa-home"></i>
+                <span>الرئيسية</span>
+            </div>
+            <div class="nav-item" onclick="App.Navigation.showScreen('wallet-screen')">
+                <i class="fas fa-wallet"></i>
+                <span>المحفظة</span>
+            </div>
+            <div class="nav-item" onclick="App.Navigation.showScreen('suggestion-screen')">
+                <i class="fas fa-lightbulb"></i>
+                <span>اقتراحات</span>
+            </div>
+            <div class="nav-item" onclick="App.Navigation.showScreen('notifications-screen')">
+                <i class="fas fa-bell"></i>
+                <span>إشعارات</span>
+                <span id="unread-notifications-count" class="badge" style="display: none;">0</span>
+            </div>
+            <div class="nav-item" onclick="App.Navigation.showScreen('more-screen')">
+                <i class="fas fa-bars"></i>
+                <span>المزيد</span>
+            </div>
+        </nav>
+    </div>
+
+    <script src="app.js"></script>
+
+</body>
+</html>

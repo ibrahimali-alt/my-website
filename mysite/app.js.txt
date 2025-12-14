@@ -1,0 +1,1365 @@
+const App = {
+    // --- البيانات الأساسية ---
+    Data: {
+        ADMIN_EMAIL: 'ibrahimaliibrahim.ia@gmail.com',
+        ADMIN_PHONE: '01115061002',
+
+        isLoggedIn: false,
+        user: null, 
+        
+        navigationHistory: ['main-screen'],
+
+        vodafoneCash: '01012345678', 
+        aboutUsContent: 'نحن تطبيق مسابقات الأبطال، نسعى لتوفير فرصة عادلة للجميع للفوز بجوائز قيمة من خلال الإجابة على أسئلة بسيطة.',
+        
+        currentWinner: null, 
+        
+        users: [
+            { id: 'U001', userId: 'USER001', fullName: 'إبراهيم علي', phone: '01115061002', gender: 'male', email: 'ibrahimaliibrahim.ia@gmail.com', password: 'admin', balance: 500.00, isAdmin: true, isActive: true, image: 'https://via.placeholder.com/100x100?text=A', createdAt: '2024-01-01' },
+            { id: 'U002', userId: 'USER002', fullName: 'أحمد محمد', phone: '01234567890', gender: 'male', email: 'ahmed@test.com', password: 'user1', balance: 12.00, isAdmin: false, isActive: true, image: 'https://via.placeholder.com/100x100?text=B', createdAt: '2024-01-02' },
+        ],
+        
+        competitions: [
+            { 
+                id: 'comp1', 
+                name: 'هاتف ذكي أحدث موديل', 
+                prizeValue: 10000, 
+                entryPrice: 1.00, 
+                maxParticipants: 50, 
+                image: "https://via.placeholder.com/400x200?text=Smartphone+Prize", 
+                description: "مسابقة على هاتف ذكي جديد.", 
+                status: 'active', // active or soon
+                participants: [
+                    { userId: 'U002', correct: false, timeTaken: 15 },
+                    { userId: 'U001', correct: true, timeTaken: 5 }
+                ], 
+                profit: 100 
+            },
+            { 
+                id: 'comp2', 
+                name: 'بلاي ستيشن 5', 
+                prizeValue: 25000, 
+                entryPrice: 5.00, 
+                maxParticipants: 100, 
+                image: "https://via.placeholder.com/400x200?text=PS5", 
+                description: "قريباً... انتظرونا!", 
+                status: 'soon',
+                participants: [], 
+                profit: 0 
+            }
+        ],
+        
+        // بنك الأسئلة العالمي (Global)
+        globalQuestions: [
+            { id: 101, question: "ما هي عاصمة مصر؟", answers: { A: "الإسكندرية", B: "القاهرة", C: "الجيزة", D: "أسوان" }, correctAnswer: "B" },
+            { id: 102, question: "من هو مكتشف البنسلين؟", answers: { A: "نيوتن", B: "باستير", C: "ألكسندر فليمنج", D: "أديسون" }, correctAnswer: "C" },
+            { id: 103, question: "كم عدد قارات العالم؟", answers: { A: "5", B: "6", C: "7", D: "8" }, correctAnswer: "C" }
+        ],
+
+        transactions: [],
+        
+        chargeRequests: [
+            // مثال لطلب شحن
+            { id: 101, userId: 'U002', amount: 50.00, image: 'https://via.placeholder.com/150', status: 'pending', date: 'اليوم' }
+        ],
+
+        suggestions: [],
+        
+        // طلبات استعادة كلمات المرور
+        passwordRecoveryRequests: [
+            { id: 1, phone: '01234567890', email: 'test@test.com', status: 'pending', date: 'اليوم' }
+        ],
+        
+        // الرسائل الآن عبارة عن كائنات تحتوي على مصفوفة محادثة
+        messages: [
+            { 
+                id: 201, 
+                userId: 'U002', 
+                title: 'استفسار عام', 
+                replied: false,
+                conversation: [
+                    { sender: 'user', text: 'مرحباً، عندي استفسار حول المسابقة', image: null, date: '10:00 AM' }
+                ]
+            }
+        ],
+
+        ads: [
+             { id: 1, title: 'إعلان ترحيبي', image: 'https://via.placeholder.com/50', link: '#' }
+        ],
+        
+        notifications: []
+    },
+    
+    // --- منطق المصادقة ---
+    Auth: {
+        switchForm(formType) {
+            document.getElementById('login-form').style.display = formType === 'login' ? 'flex' : 'none';
+            document.getElementById('register-form').style.display = formType === 'register' ? 'flex' : 'none';
+            document.querySelectorAll('#auth-switcher button').forEach(btn => {
+                btn.classList.toggle('active', btn.textContent.includes(formType === 'login' ? 'الدخول' : 'حساب'));
+            });
+        },
+        
+        login(phone, password) {
+            const user = App.Data.users.find(u => u.phone === phone && u.password === password);
+            if (!user) {
+                return App.Utils.showToast('رقم الهاتف أو كلمة المرور غير صحيحة.', 'error');
+            }
+            
+            // التحقق من حالة الحساب
+            if (!user.isActive) {
+                return App.Utils.showToast('حسابك معطل. يرجى التواصل مع الإدارة.', 'error');
+            }
+            
+            App.Auth.finalizeLogin(user);
+        },
+        
+        register(formData) {
+            const { phone, password, confirmPassword } = formData;
+            if (password !== confirmPassword) {
+                return App.Utils.showToast('كلمتا المرور غير متطابقتين.', 'error');
+            }
+            if (App.Data.users.some(u => u.phone === phone)) {
+                return App.Utils.showToast('رقم الهاتف مسجل بالفعل.', 'error');
+            }
+            
+            // إنشاء معرف فريد للمستخدم
+            const generateUserId = () => {
+                const prefix = 'USER';
+                const randomNum = Math.floor(1000 + Math.random() * 9000);
+                return prefix + randomNum;
+            };
+            
+            const newUser = {
+                id: 'U' + Date.now(),
+                userId: generateUserId(),
+                fullName: formData.fullName,
+                phone: phone,
+                gender: formData.gender,
+                email: formData.email || '',
+                password: password,
+                balance: 0.00,
+                isAdmin: (phone === App.Data.ADMIN_PHONE && formData.email === App.Data.ADMIN_EMAIL),
+                isActive: true,
+                image: 'https://via.placeholder.com/100x100?text=' + formData.fullName.charAt(0),
+                createdAt: new Date().toISOString().split('T')[0]
+            };
+            
+            App.Data.users.push(newUser);
+            App.Utils.showToast('✅ تم إنشاء الحساب بنجاح! جاري الدخول...', 'success');
+            App.Auth.finalizeLogin(newUser);
+        },
+        
+        // استعادة كلمة المرور
+        forgotPassword(phone, email = '') {
+            const user = App.Data.users.find(u => u.phone === phone);
+            if (!user) {
+                return App.Utils.showToast('رقم الهاتف غير مسجل في النظام.', 'error');
+            }
+            
+            if (email && user.email !== email) {
+                return App.Utils.showToast('البريد الإلكتروني غير مطابق.', 'error');
+            }
+            
+            // إضافة طلب استعادة كلمة المرور
+            App.Data.passwordRecoveryRequests.unshift({
+                id: Date.now(),
+                phone: phone,
+                email: email,
+                userId: user.id,
+                userName: user.fullName,
+                status: 'pending',
+                date: 'الآن'
+            });
+            
+            // تحديث العداد في لوحة التحكم
+            App.Admin.PasswordRecovery.updateCount();
+            
+            App.Utils.showToast('✅ تم إرسال طلب استعادة كلمة المرور. سيتم التواصل معك قريباً.', 'success');
+            
+            // العودة لشاشة الدخول
+            document.getElementById('forgot-password-screen').style.display = 'none';
+            document.getElementById('auth-screen').style.display = 'flex';
+            App.Auth.switchForm('login');
+        },
+        
+        finalizeLogin(user) {
+            App.Data.user = user;
+            App.Data.isLoggedIn = true;
+            document.getElementById('auth-screen').style.display = 'none';
+            document.getElementById('forgot-password-screen').style.display = 'none';
+            
+            if (user.isAdmin) {
+                document.getElementById('admin-panel-link').style.display = 'flex';
+                App.Utils.showToast(`أهلاً بك يا مدير، ${user.fullName}!`, 'success');
+            } else {
+                 App.Utils.showToast(`أهلاً بك، ${user.fullName}.`, 'success');
+            }
+            
+            App.Auth.updateAuthActionLink();
+            App.Navigation.navigationHistory = ['main-screen'];
+            App.Navigation.showScreen('main-screen');
+        },
+        
+        logout() {
+            App.Data.isLoggedIn = false;
+            App.Data.user = null;
+            document.getElementById('admin-panel-link').style.display = 'none';
+            App.Utils.showToast('تم تسجيل الخروج.', 'info');
+            App.Auth.updateAuthActionLink();
+            App.Navigation.navigationHistory = ['main-screen'];
+            App.Navigation.showScreen('main-screen');
+        },
+
+        updateAuthActionLink() {
+             const link = document.getElementById('auth-action-link');
+             if (App.Data.isLoggedIn) {
+                 link.innerHTML = `<i class="fas fa-sign-out-alt"></i> تسجيل الخروج`;
+                 link.classList.add('logout-link');
+                 link.style.backgroundColor = 'var(--error-color)';
+                 link.onclick = App.Auth.logout;
+             } else {
+                 link.innerHTML = `<i class="fas fa-sign-in-alt"></i> تسجيل الدخول`;
+                 link.classList.remove('logout-link');
+                 link.style.backgroundColor = 'var(--secondary-color)';
+                 link.onclick = () => { 
+                     document.getElementById('auth-screen').style.display = 'flex'; 
+                     App.Auth.switchForm('login'); 
+                 };
+             }
+        }
+    },
+
+    // --- الوظائف المساعدة ---
+    Utils: {
+        showToast(message, type = 'success', duration = 3000) {
+            const toast = document.getElementById('app-toast');
+            toast.textContent = message;
+            toast.className = `app-toast ${type}`;
+            toast.style.display = 'block';
+            setTimeout(() => { toast.style.display = 'none'; }, duration);
+        },
+        getUserById(userId) {
+            return App.Data.users.find(u => u.id === userId);
+        },
+        getUserByPhone(phone) {
+            return App.Data.users.find(u => u.phone === phone);
+        },
+        checkAuth(message = 'يرجى تسجيل الدخول أولاً.') {
+            if (!App.Data.isLoggedIn) {
+                document.getElementById('auth-screen').style.display = 'flex';
+                App.Auth.switchForm('login');
+                App.Utils.showToast(message, 'error');
+                return false;
+            }
+            return true;
+        },
+        // تحسين دالة تحويل الصورة لتفادي الأخطاء
+        fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                if (!file) {
+                    resolve(null); // لا توجد صورة
+                    return;
+                }
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = error => reject(error);
+            });
+        },
+        sendNotification(userId, message) {
+            if (userId === 'all') {
+                App.Data.users.forEach(user => {
+                     App.Data.notifications.unshift({ id: Date.now(), userId: user.id, message: message, date: 'الآن', read: false });
+                });
+                return true;
+            } else {
+                if (App.Utils.getUserById(userId)) {
+                    App.Data.notifications.unshift({ id: Date.now(), userId: userId, message: message, date: 'الآن', read: false });
+                    return true;
+                }
+                return false;
+            }
+        },
+        generateUserId() {
+            const prefix = 'USER';
+            const randomNum = Math.floor(10000 + Math.random() * 90000);
+            return prefix + randomNum;
+        }
+    },
+
+    // --- التنقل ---
+    Navigation: {
+        currentCompID: null,
+        
+        showScreen(targetId) {
+            const targetScreen = document.getElementById(targetId);
+            if (!targetScreen) return;
+            
+            const protectedScreens = ['wallet-screen', 'suggestion-screen', 'contact-us-screen', 'profile-screen', 'quiz-screen'];
+            if (protectedScreens.includes(targetId) && !App.Data.isLoggedIn) {
+                 document.getElementById('auth-screen').style.display = 'flex';
+                 App.Auth.switchForm('login');
+                 App.Utils.showToast('يرجى تسجيل الدخول.', 'info');
+                 return;
+            }
+            
+            if (targetId.startsWith('admin-') && (!App.Data.user || !App.Data.user.isAdmin)) {
+                 App.Utils.showToast('لا تملك صلاحية.', 'error');
+                 return App.Navigation.showScreen('main-screen');
+            }
+
+            // تحديث التاريخ
+            const lastScreen = App.Navigation.navigationHistory[App.Navigation.navigationHistory.length - 1];
+            if (lastScreen !== targetId) {
+                App.Navigation.navigationHistory.push(targetId);
+            }
+            
+            document.querySelectorAll('.screen').forEach(screen => screen.classList.remove('active'));
+            targetScreen.classList.add('active');
+            
+            const screenTitle = targetScreen.getAttribute('data-title');
+            if (screenTitle) document.getElementById('screen-title').textContent = screenTitle;
+
+            document.getElementById('back-button').style.display = App.Navigation.navigationHistory.length > 1 ? 'flex' : 'none';
+
+            // تحديث الشريط السفلي
+            document.querySelectorAll('.bottom-navbar .nav-item').forEach(item => item.classList.remove('active'));
+            const activeNav = document.querySelector(`.nav-item[onclick*="${targetId}"]`);
+            if (activeNav) activeNav.classList.add('active');
+            
+            // تهيئة الشاشات
+            if (targetId === 'main-screen') App.renderCompetitions();
+            if (targetId === 'wallet-screen') App.Wallet.updateScreen();
+            if (targetId === 'notifications-screen') App.Notifications.renderList();
+            if (targetId === 'more-screen') App.Auth.updateAuthActionLink();
+            if (targetId === 'profile-screen') App.Profile.loadProfile();
+            if (targetId === 'suggestion-screen') App.Suggestions.renderList();
+            if (targetId === 'contact-us-screen') App.Messages.renderUserList();
+            if (targetId === 'about-us-screen') App.renderAboutUs();
+            
+            // إدارة
+            if (targetId === 'admin-dashboard') {
+                App.Admin.Notifications.updateUnreadCount();
+                App.Admin.PasswordRecovery.updateCount();
+            }
+            if (targetId === 'admin-competitions') App.Admin.Competitions.renderList();
+            if (targetId === 'admin-users') App.Admin.Users.renderList('');
+            if (targetId === 'admin-charge-requests') App.Admin.Charge.renderRequests();
+            if (targetId === 'admin-messages') App.Admin.Messages.renderList();
+            if (targetId === 'admin-password-recovery') App.Admin.PasswordRecovery.renderRequests();
+            if (targetId === 'admin-questions') App.Admin.Questions.renderList();
+            if (targetId === 'admin-ads') App.Admin.Ads.renderAdsList();
+            if (targetId === 'admin-settings') App.Admin.Settings.loadSettings();
+        },
+        
+        goBack() {
+            if (App.Navigation.navigationHistory.length > 1) {
+                App.Navigation.navigationHistory.pop();
+                const targetId = App.Navigation.navigationHistory[App.Navigation.navigationHistory.length - 1];
+                App.Navigation.showScreen(targetId);
+                // منع التكرار في التاريخ لأن showScreen يضيفه
+                App.Navigation.navigationHistory.pop(); 
+            }
+        },
+        
+        showCompetitionDetails(compID) {
+            const comp = App.Data.competitions.find(c => c.id === compID);
+            if (!comp) return;
+            
+            // منع دخول مسابقات "قريباً"
+            if (comp.status === 'soon') return;
+
+            this.currentCompID = compID;
+            document.getElementById('detail-product-image').src = comp.image;
+            document.getElementById('detail-product-name').textContent = comp.name;
+            document.getElementById('detail-market-price').textContent = comp.prizeValue.toLocaleString();
+            document.getElementById('detail-entry-price').textContent = comp.entryPrice.toFixed(2);
+            document.getElementById('detail-description').textContent = comp.description;
+
+            const progress = (comp.participants.length / comp.maxParticipants) * 100;
+            document.getElementById('detail-progress-fill').style.width = `${Math.min(100, progress)}%`;
+            
+            const enrollButton = document.getElementById('enroll-button');
+            const enrollmentMessage = document.getElementById('enrollment-message');
+            enrollmentMessage.style.display = 'none';
+
+            if (App.Data.user && comp.participants.some(p => p.userId === App.Data.user.id)) {
+                 enrollButton.textContent = 'لقد شاركت بالفعل';
+                 enrollButton.disabled = true;
+            } else if (comp.participants.length >= comp.maxParticipants) {
+                 enrollButton.textContent = 'المسابقة ممتلئة';
+                 enrollButton.disabled = true;
+            } else {
+                 enrollButton.textContent = `ادخل المسابقة الآن (${comp.entryPrice.toFixed(2)} جنيه)`;
+                 enrollButton.disabled = false;
+            }
+
+            App.Navigation.showScreen('competition-details-screen');
+        }
+    },
+    
+    // --- المسابقات ---
+    renderCompetitions() {
+        const list = document.getElementById('competitions-list');
+        list.innerHTML = '';
+        
+        App.Data.competitions.forEach(comp => {
+            const userParticipated = App.Data.user && comp.participants.some(p => p.userId === App.Data.user.id);
+            const isFull = comp.participants.length >= comp.maxParticipants;
+            const progressPercent = (comp.participants.length / comp.maxParticipants) * 100;
+
+            const isComingSoon = comp.status === 'soon';
+            const cardClass = isComingSoon ? 'competition-card coming-soon-card' : 'competition-card';
+            const badgeHtml = isComingSoon ? '<div class="coming-soon-badge">قريباً</div>' : '';
+
+            let statusText = isFull ? 'ممتلئة' : (userParticipated ? 'مشترك' : 'متاحة');
+            let statusColor = isFull ? 'var(--error-color)' : (userParticipated ? 'var(--secondary-color)' : 'var(--success-color)');
+            
+            const card = document.createElement('div');
+            card.className = cardClass;
+            // إذا كانت قريباً لا يتم النقر
+            if (!isComingSoon) {
+                card.setAttribute('onclick', `App.Navigation.showCompetitionDetails('${comp.id}')`);
+            }
+            
+            card.innerHTML = `
+                ${badgeHtml}
+                <img src="${comp.image}" alt="صورة الجائزة">
+                <div class="comp-info">
+                    <h3>${comp.name}</h3>
+                    <p>قيمة الجائزة: <span class="price-tag">${comp.prizeValue.toLocaleString()}</span> ج</p>
+                    <p class="entry-price">رسوم: <span class="price-tag entry-price">${comp.entryPrice.toFixed(2)}</span> ج</p>
+                    
+                    <div class="progress-bar-small">
+                        <div class="fill" style="width: ${progressPercent}%; background-color: ${statusColor};"></div>
+                    </div>
+                </div>
+            `;
+            list.appendChild(card);
+        });
+        App.renderAdsCarousel();
+    },
+    
+    // --- منطق الاختبار (Quiz) ---
+    Quiz: {
+        currentQuestion: null,
+        timeLeft: 30,
+        quizActive: false,
+        timerInterval: null,
+        startTime: 0,
+        
+        startQuiz(compID) {
+            if (!App.Utils.checkAuth()) return;
+
+            const comp = App.Data.competitions.find(c => c.id === compID);
+            const user = App.Data.user;
+            
+            if (user.balance < comp.entryPrice) {
+                return App.Utils.showToast('رصيدك غير كافٍ.', 'error');
+            }
+
+            // اختيار سؤال عشوائي من البنك العام
+            const questions = App.Data.globalQuestions;
+            if (!questions || questions.length === 0) {
+                 return App.Utils.showToast('لا توجد أسئلة متاحة حالياً.', 'error');
+            }
+            
+            // خصم الرصيد
+            user.balance -= comp.entryPrice;
+            App.Data.transactions.unshift({
+                id: Date.now(),
+                userId: user.id,
+                type: 'debit',
+                amount: comp.entryPrice,
+                desc: `دخول مسابقة: ${comp.name}`,
+                date: 'الآن'
+            });
+            comp.profit += comp.entryPrice;
+
+            this.currentQuestion = questions[Math.floor(Math.random() * questions.length)];
+            
+            App.Quiz.renderQuiz(comp, this.currentQuestion);
+            App.Navigation.showScreen('quiz-screen');
+        },
+        
+        renderQuiz(compData, quizData) {
+            this.currentCompId = compData.id;
+            this.timeLeft = 30;
+            this.quizActive = true;
+            this.startTime = Date.now(); // بدء حساب الوقت
+            
+            document.getElementById('quiz-product-name').textContent = compData.name;
+            document.getElementById('question-text').textContent = quizData.question;
+            document.getElementById('answers-container').innerHTML = '';
+            
+            Object.keys(quizData.answers).forEach(key => {
+                const btn = document.createElement('button');
+                btn.className = 'answer-btn submit-btn';
+                btn.textContent = quizData.answers[key];
+                btn.onclick = (e) => App.Quiz.handleAnswer(key, e.target, quizData.correctAnswer);
+                document.getElementById('answers-container').appendChild(btn);
+            });
+
+            const fill = document.getElementById('quiz-timer-fill');
+            const text = document.getElementById('quiz-timer-text');
+            
+            const updateDisplay = () => {
+                fill.style.width = `${(this.timeLeft / 30) * 100}%`;
+                text.textContent = this.timeLeft;
+            };
+            updateDisplay();
+            
+            this.timerInterval = setInterval(() => {
+                if (!this.quizActive) return;
+                this.timeLeft--;
+                updateDisplay();
+                if (this.timeLeft <= 0) {
+                    App.Quiz.stopQuiz(true);
+                }
+            }, 1000);
+        },
+        
+        handleAnswer(selected, btn, correct) {
+            if (!this.quizActive) return;
+            const isCorrect = selected === correct;
+            if (isCorrect) btn.classList.add('correct');
+            else btn.classList.add('incorrect');
+            
+            this.stopQuiz(false, isCorrect);
+        },
+        
+        stopQuiz(timeOut, isCorrect = false) {
+            this.quizActive = false;
+            clearInterval(this.timerInterval);
+            document.querySelectorAll('.answer-btn').forEach(btn => btn.disabled = true);
+            
+            // حساب الوقت المستغرق
+            const timeTaken = timeOut ? 30 : Math.round((Date.now() - this.startTime) / 1000);
+            
+            if (timeOut) App.Utils.showToast('انتهى الوقت!', 'error');
+            else if (isCorrect) App.Utils.showToast('إجابة صحيحة! أحسنت.', 'success');
+            else App.Utils.showToast('إجابة خاطئة.', 'error');
+            
+            this.registerParticipant(isCorrect, timeTaken);
+            setTimeout(() => App.Navigation.goBack(), 2500);
+        },
+        
+        registerParticipant(correct, timeTaken) {
+            const comp = App.Data.competitions.find(c => c.id === this.currentCompId);
+            const user = App.Data.user;
+            if (!comp || !user) return;
+            
+            comp.participants.push({
+                userId: user.id,
+                correct: correct,
+                timeTaken: timeTaken
+            });
+        }
+    },
+    
+    // --- المحفظة ---
+    Wallet: {
+        updateScreen() {
+            if (!App.Data.isLoggedIn) return;
+            const user = App.Data.user;
+            document.getElementById('current-balance').textContent = user.balance.toFixed(2);
+            document.getElementById('vodafone-cash-number').textContent = App.Data.vodafoneCash;
+            
+            const list = document.getElementById('transaction-list');
+            list.innerHTML = '';
+            const userTransactions = App.Data.transactions.filter(t => t.userId === user.id).sort((a, b) => b.id - a.id);
+            if (userTransactions.length === 0) {
+                list.innerHTML = '<li>لا توجد معاملات حتى الآن.</li>';
+                return;
+            }
+            
+            userTransactions.forEach(t => {
+                const li = document.createElement('li');
+                li.className = t.type;
+                li.innerHTML = `<span>${t.desc}</span> <span style="color: ${t.type==='charge'?'var(--success-color)':'var(--error-color)'}">${t.type==='charge'?'+':'-'}${t.amount.toFixed(2)}</span>`;
+                list.appendChild(li);
+            });
+        },
+        
+        async submitChargeRequest(formData, imageFile) {
+            if (!App.Utils.checkAuth()) return;
+            const amount = parseFloat(formData.get('amount'));
+            if (isNaN(amount) || amount <= 0) return App.Utils.showToast('المبلغ غير صالح', 'error');
+            
+            try {
+                const base64 = await App.Utils.fileToBase64(imageFile);
+                if (!base64) return App.Utils.showToast('صورة الإثبات مطلوبة', 'error');
+
+                App.Data.chargeRequests.unshift({
+                    id: Date.now(),
+                    userId: App.Data.user.id,
+                    amount: amount,
+                    image: base64,
+                    status: 'pending',
+                    date: 'الآن'
+                });
+                App.Utils.showToast('تم إرسال الطلب. سيظهر في طلبات الشحن لدى الإدارة.', 'success');
+                document.getElementById('charge-form').reset();
+            } catch (e) {
+                App.Utils.showToast('خطأ في تحميل الصورة', 'error');
+            }
+        }
+    },
+
+    // --- الرسائل (نظام المحادثة) ---
+    Messages: {
+        currentChatId: null,
+        
+        renderUserList() {
+             const user = App.Data.user;
+             if (!user) return;
+             const list = document.getElementById('user-messages-list');
+             list.innerHTML = '';
+             
+             const chats = App.Data.messages.filter(m => m.userId === user.id).sort((a,b) => b.id - a.id);
+             if (chats.length === 0) list.innerHTML = '<li>لا توجد محادثات.</li>';
+             
+             chats.forEach(chat => {
+                 const li = document.createElement('li');
+                 li.innerHTML = `<span>${chat.title}</span> <span style="font-size:0.8em">${chat.replied ? 'تم الرد' : 'قيد الانتظار'}</span>`;
+                 li.onclick = () => App.Messages.openChat(chat.id);
+                 list.appendChild(li);
+             });
+        },
+        
+        openChat(chatId) {
+            this.currentChatId = chatId;
+            const chat = App.Data.messages.find(m => m.id === chatId);
+            App.Navigation.showScreen('message-details-screen');
+            this.renderChatMessages(chat);
+        },
+        
+        renderChatMessages(chat) {
+            const container = document.getElementById('message-chat-container');
+            container.innerHTML = '';
+            chat.conversation.forEach(msg => {
+                const div = document.createElement('div');
+                div.className = `chat-message ${msg.sender === 'user' ? 'user' : 'admin'}`;
+                div.innerHTML = `<p>${msg.text}</p>`;
+                if (msg.image) {
+                    div.innerHTML += `<img src="${msg.image}" class="chat-img" onclick="window.open(this.src)">`;
+                }
+                container.appendChild(div);
+            });
+            container.scrollTop = container.scrollHeight;
+        },
+        
+        async sendReply(text, imageFile) {
+            if (!this.currentChatId) return;
+            const chat = App.Data.messages.find(m => m.id === this.currentChatId);
+            
+            let imgBase64 = null;
+            if (imageFile) imgBase64 = await App.Utils.fileToBase64(imageFile);
+            
+            chat.conversation.push({
+                sender: 'user',
+                text: text,
+                image: imgBase64,
+                date: 'الآن'
+            });
+            chat.replied = false; // إعادة الحالة للانتظار
+            this.renderChatMessages(chat);
+        },
+        
+        async startNewChat(title, text, imageFile) {
+            let imgBase64 = null;
+            if (imageFile) imgBase64 = await App.Utils.fileToBase64(imageFile);
+            
+            App.Data.messages.unshift({
+                id: Date.now(),
+                userId: App.Data.user.id,
+                title: title,
+                replied: false,
+                conversation: [
+                    { sender: 'user', text: text, image: imgBase64, date: 'الآن' }
+                ]
+            });
+            App.Utils.showToast('تم إرسال الرسالة.', 'success');
+            App.Messages.renderUserList();
+        }
+    },
+
+    // --- الإدارة ---
+    Admin: {
+        
+        PasswordRecovery: {
+            updateCount() {
+                const pending = App.Data.passwordRecoveryRequests.filter(r => r.status === 'pending');
+                const badge = document.getElementById('password-recovery-count');
+                badge.textContent = pending.length;
+                badge.style.display = pending.length > 0 ? 'flex' : 'none';
+            },
+            
+            renderRequests() {
+                const container = document.getElementById('password-recovery-list');
+                container.innerHTML = '';
+                
+                const pending = App.Data.passwordRecoveryRequests.filter(r => r.status === 'pending');
+                
+                if (pending.length === 0) {
+                    container.innerHTML = '<p style="text-align: center; color: #666;">لا توجد طلبات استعادة كلمات مرور.</p>';
+                    return;
+                }
+                
+                pending.forEach(req => {
+                    const user = App.Utils.getUserByPhone(req.phone);
+                    const card = document.createElement('div');
+                    card.className = 'form-card';
+                    card.style.marginBottom = '10px';
+                    
+                    card.innerHTML = `
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                            <div>
+                                <strong>${user ? user.fullName : 'مستخدم غير معروف'}</strong><br>
+                                <small>رقم الهاتف: ${req.phone}</small>
+                                ${req.email ? `<br><small>البريد: ${req.email}</small>` : ''}
+                            </div>
+                            <small style="color: #ff9800; font-weight: bold;">${req.date}</small>
+                        </div>
+                        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                            <button class="submit-btn" style="padding: 5px 10px; font-size: 0.9em; background-color: #4CAF50;" 
+                                onclick="App.Admin.PasswordRecovery.resetPassword('${req.phone}')">
+                                إعادة تعيين كلمة المرور
+                            </button>
+                            <button class="submit-btn" style="padding: 5px 10px; font-size: 0.9em; background-color: #f44336;" 
+                                onclick="App.Admin.PasswordRecovery.rejectRequest('${req.id}')">
+                                رفض الطلب
+                            </button>
+                        </div>
+                    `;
+                    
+                    container.appendChild(card);
+                });
+            },
+            
+            resetPassword(phone) {
+                const user = App.Utils.getUserByPhone(phone);
+                if (!user) {
+                    App.Utils.showToast('المستخدم غير موجود.', 'error');
+                    return;
+                }
+                
+                // إنشاء كلمة مرور جديدة عشوائية
+                const newPassword = Math.random().toString(36).slice(-8);
+                user.password = newPassword;
+                
+                // تحديث حالة الطلب
+                App.Data.passwordRecoveryRequests.forEach(req => {
+                    if (req.phone === phone && req.status === 'pending') {
+                        req.status = 'completed';
+                    }
+                });
+                
+                // إرسال إشعار للمستخدم
+                App.Utils.sendNotification(user.id, `تم إعادة تعيين كلمة مرورك. كلمة المرور الجديدة: ${newPassword}`);
+                
+                App.Utils.showToast(`تم إعادة تعيين كلمة مرور المستخدم ${user.fullName}. كلمة المرور الجديدة: ${newPassword}`, 'success');
+                this.renderRequests();
+                this.updateCount();
+            },
+            
+            rejectRequest(requestId) {
+                App.Data.passwordRecoveryRequests.forEach(req => {
+                    if (req.id === requestId) {
+                        req.status = 'rejected';
+                    }
+                });
+                
+                App.Utils.showToast('تم رفض طلب استعادة كلمة المرور.', 'info');
+                this.renderRequests();
+                this.updateCount();
+            }
+        },
+        
+        Competitions: {
+            currentCompID: null,
+            
+            renderList() {
+                const list = document.getElementById('admin-comp-list');
+                list.innerHTML = App.Data.competitions.map(comp => `
+                    <li onclick="App.Admin.Competitions.showAdminDetails('${comp.id}')">
+                        <span>${comp.name} (${comp.participants.length}) - ${comp.status==='active'?'فعالة':'قريباً'}</span>
+                        <button style="background-color: var(--secondary-color);">إدارة</button>
+                    </li>
+                `).join('');
+            },
+            
+            async addCompetition(formData, imageFile) {
+                try {
+                    const base64 = await App.Utils.fileToBase64(imageFile);
+                    if (!base64) return App.Utils.showToast('صورة الجائزة مطلوبة', 'error');
+                    
+                    const newComp = {
+                        id: 'comp' + Date.now(),
+                        name: formData.get('name'),
+                        prizeValue: parseFloat(formData.get('prizeValue')),
+                        entryPrice: parseFloat(formData.get('entryPrice')),
+                        maxParticipants: parseInt(formData.get('maxParticipants')),
+                        image: base64,
+                        description: formData.get('description'),
+                        status: formData.get('status'), // active / soon
+                        participants: [],
+                        profit: 0
+                    };
+                    App.Data.competitions.push(newComp);
+                    App.Utils.showToast('تمت الإضافة بنجاح', 'success');
+                    document.getElementById('add-comp-form').reset();
+                    App.Navigation.showScreen('admin-competitions');
+                } catch(e) {
+                    App.Utils.showToast('خطأ في معالجة الصورة', 'error');
+                }
+            },
+            
+            showAdminDetails(compID) {
+                this.currentCompID = compID;
+                const comp = App.Data.competitions.find(c => c.id === compID);
+                document.getElementById('admin-comp-title').textContent = comp.name;
+                document.getElementById('admin-comp-profit').textContent = `الأرباح: ${comp.profit} ج | المشتركون: ${comp.participants.length}`;
+                
+                const winnersList = document.getElementById('admin-winners-list');
+                const losersList = document.getElementById('admin-losers-list');
+                winnersList.innerHTML = '';
+                losersList.innerHTML = '';
+                
+                comp.participants.forEach(p => {
+                    const user = App.Utils.getUserById(p.userId);
+                    if (!user) return;
+                    
+                    const html = `
+                        <div>
+                            <span>${user.fullName} (${user.phone})</span>
+                            <span>⏱️ ${p.timeTaken} ث</span>
+                        </div>
+                    `;
+                    
+                    if (p.correct) winnersList.innerHTML += html;
+                    else losersList.innerHTML += html;
+                });
+                
+                document.getElementById('admin-comp-details-modal').style.display = 'block';
+            },
+            
+            showBulkCredit(type) { // type: 'correct' or 'all'
+                const comp = App.Data.competitions.find(c => c.id === this.currentCompID);
+                const targets = comp.participants.filter(p => type === 'all' || p.correct);
+                
+                if (targets.length === 0) return App.Utils.showToast('لا يوجد مستخدمون مطابقون', 'error');
+                
+                const amount = parseFloat(prompt(`أدخل المبلغ لشحنه لـ ${targets.length} مشترك:`));
+                if (amount > 0) {
+                    targets.forEach(p => {
+                         const u = App.Utils.getUserById(p.userId);
+                         if(u) {
+                             u.balance += amount;
+                             App.Data.transactions.unshift({id: Date.now(), userId:u.id, type:'charge', amount:amount, desc:`مكافأة مسابقة ${comp.name}`, date:'الآن'});
+                         }
+                    });
+                    App.Utils.showToast('تم الشحن بنجاح', 'success');
+                }
+            },
+
+            continueWinnersOnly() {
+                 if(confirm('هل تريد حذف جميع الخاسرين وإبقاء الفائزين فقط للتصفية؟')) {
+                     const comp = App.Data.competitions.find(c => c.id === this.currentCompID);
+                     comp.participants = comp.participants.filter(p => p.correct);
+                     App.Utils.showToast('تمت التصفية. الآن بقي الفائزون فقط.', 'success');
+                     this.showAdminDetails(this.currentCompID);
+                 }
+            },
+
+            cancelCompetition() {
+                if(confirm('هل أنت متأكد من حذف المسابقة وإلغائها؟')) {
+                    App.Data.competitions = App.Data.competitions.filter(c => c.id !== this.currentCompID);
+                    document.getElementById('admin-comp-details-modal').style.display = 'none';
+                    this.renderList();
+                    App.Utils.showToast('تم الحذف.', 'info');
+                }
+            },
+            
+            announceSpecificWinner() {
+                const comp = App.Data.competitions.find(c => c.id === this.currentCompID);
+                const winners = comp.participants.filter(p => p.correct);
+                if (winners.length === 0) return App.Utils.showToast('لا يوجد فائزون لإعلانهم', 'error');
+                
+                const select = document.getElementById('pick-winner-select');
+                select.innerHTML = winners.map(p => {
+                    const u = App.Utils.getUserById(p.userId);
+                    return `<option value="${u.id}">${u.fullName} (${p.timeTaken} ث)</option>`;
+                }).join('');
+                
+                document.getElementById('pick-winner-modal').style.display = 'block';
+            },
+
+            confirmAnnounceWinner() {
+                const userId = document.getElementById('pick-winner-select').value;
+                const user = App.Utils.getUserById(userId);
+                const comp = App.Data.competitions.find(c => c.id === this.currentCompID);
+                
+                App.Data.currentWinner = {
+                    userId: user.id, userName: user.fullName, userImage: user.image, compName: comp.name
+                };
+                App.Utils.sendNotification('all', `الفائز بمسابقة ${comp.name} هو: ${user.fullName}`);
+                
+                App.renderAdsCarousel();
+                document.getElementById('pick-winner-modal').style.display = 'none';
+                document.getElementById('admin-comp-details-modal').style.display = 'none';
+                App.Utils.showToast(`تم إعلان الفائز: ${user.fullName}`, 'success');
+            }
+        },
+
+        Questions: {
+            renderList() {
+                const list = document.getElementById('admin-questions-list');
+                list.innerHTML = App.Data.globalQuestions.map(q => `
+                    <li>
+                        <span>${q.question} (الإجابة: ${q.correctAnswer})</span>
+                        <button style="background-color: var(--error-color);" onclick="App.Admin.Questions.delete(${q.id})">حذف</button>
+                    </li>
+                `).join('');
+            },
+            add(formData) {
+                App.Data.globalQuestions.push({
+                    id: Date.now(),
+                    question: formData.get('question'),
+                    answers: { A: formData.get('A'), B: formData.get('B'), C: formData.get('C'), D: formData.get('D') },
+                    correctAnswer: formData.get('correctAnswer')
+                });
+                App.Utils.showToast('تمت الإضافة للبنك العام', 'success');
+                document.getElementById('add-question-form').reset();
+                this.renderList();
+            },
+            delete(id) {
+                App.Data.globalQuestions = App.Data.globalQuestions.filter(q => q.id !== id);
+                this.renderList();
+            }
+        },
+
+        Charge: {
+            renderRequests() {
+                const list = document.getElementById('charge-requests-list');
+                list.innerHTML = '';
+                const pending = App.Data.chargeRequests.filter(r => r.status === 'pending');
+                document.getElementById('pending-charge-count').textContent = pending.length;
+                
+                if (pending.length === 0) list.innerHTML = '<li>لا توجد طلبات.</li>';
+                
+                pending.forEach(req => {
+                    const user = App.Utils.getUserById(req.userId);
+                    if(!user) return;
+                    const li = document.createElement('li');
+                    li.className = 'list-item-pending';
+                    li.innerHTML = `
+                        <div style="flex:1;">
+                           <strong>${user.fullName} (${user.phone})</strong><br>
+                           يريد شحن: <span style="color:var(--secondary-color); font-weight:bold">${req.amount} ج</span>
+                        </div>
+                        <div>
+                            <button onclick="document.getElementById('image-preview-large').src='${req.image}'; document.getElementById('charge-image-modal').style.display='block'">عرض الصورة</button>
+                            <button class="success-btn" onclick="App.Admin.Charge.process(${req.id}, true)">قبول</button>
+                            <button class="error-btn" onclick="App.Admin.Charge.process(${req.id}, false)">رفض</button>
+                        </div>
+                    `;
+                    list.appendChild(li);
+                });
+            },
+            process(reqId, approve) {
+                const req = App.Data.chargeRequests.find(r => r.id === reqId);
+                req.status = approve ? 'approved' : 'rejected';
+                if(approve) {
+                    const user = App.Utils.getUserById(req.userId);
+                    user.balance += req.amount;
+                    App.Data.transactions.unshift({id: Date.now(), userId: user.id, type:'charge', amount: req.amount, desc:'شحن رصيد (موافقة)', date:'الآن'});
+                    App.Utils.sendNotification(user.id, `تم قبول شحن رصيدك بقيمة ${req.amount}`);
+                }
+                this.renderRequests();
+            }
+        },
+        
+        Users: {
+            currentUserId: null,
+            
+            renderList(search) {
+                const list = document.getElementById('admin-user-list');
+                list.innerHTML = '';
+                App.Data.users.filter(u => u.fullName.includes(search) || u.phone.includes(search) || u.userId.includes(search)).forEach(user => {
+                    const statusColor = user.isActive ? 'var(--success-color)' : 'var(--error-color)';
+                    const statusText = user.isActive ? 'نشط' : 'محظور';
+                    
+                    list.innerHTML += `
+                        <li style="flex-direction: column; align-items: flex-start; border-right-color: ${statusColor};">
+                            <div style="width:100%; display:flex; justify-content:space-between; align-items: center;">
+                                <div>
+                                    <span><strong>${user.fullName}</strong></span><br>
+                                    <small>رقم الهاتف: ${user.phone} | المعرف: ${user.userId}</small>
+                                </div>
+                                <div style="display: flex; gap: 5px; align-items: center;">
+                                    <span style="font-size:0.8em; color:${statusColor};">${statusText}</span>
+                                    <button onclick="App.Admin.Users.showUserDetails('${user.id}')" style="padding: 5px 10px; font-size: 0.8em; background-color: var(--secondary-color); color: white; border: none; border-radius: 5px; cursor: pointer;">تفاصيل</button>
+                                </div>
+                            </div>
+                            <div style="font-size:0.8em; color:#666; margin-top:5px; display: flex; justify-content: space-between; width: 100%;">
+                                <span>كلمة المرور: <strong>${user.password}</strong></span>
+                                <span>الرصيد: <strong>${user.balance.toFixed(2)}</strong> ج</span>
+                            </div>
+                        </li>
+                    `;
+                });
+            },
+            
+            showUserDetails(userId) {
+                this.currentUserId = userId;
+                const user = App.Utils.getUserById(userId);
+                if (!user) return;
+                
+                document.getElementById('admin-user-details-title').textContent = `تفاصيل المستخدم: ${user.fullName}`;
+                
+                // البيانات الشخصية
+                const personalInfo = document.getElementById('admin-user-personal-info');
+                personalInfo.innerHTML = `
+                    <div><strong>المعرف:</strong> ${user.userId}</div>
+                    <div><strong>الاسم الكامل:</strong> ${user.fullName}</div>
+                    <div><strong>رقم الهاتف:</strong> ${user.phone}</div>
+                    <div><strong>البريد الإلكتروني:</strong> ${user.email || 'غير محدد'}</div>
+                    <div><strong>الجنس:</strong> ${user.gender === 'male' ? 'ذكر' : 'أنثى'}</div>
+                    <div><strong>تاريخ التسجيل:</strong> ${user.createdAt}</div>
+                    <div><strong>الحالة:</strong> <span style="color: ${user.isActive ? 'var(--success-color)' : 'var(--error-color)'}">${user.isActive ? 'نشط' : 'محظور'}</span></div>
+                    <div><strong>كلمة المرور الحالية:</strong> ${user.password}</div>
+                `;
+                
+                // البيانات المالية
+                const financialInfo = document.getElementById('admin-user-financial-info');
+                const userTransactions = App.Data.transactions.filter(t => t.userId === userId);
+                const totalDeposits = userTransactions.filter(t => t.type === 'charge').reduce((sum, t) => sum + t.amount, 0);
+                const totalWithdrawals = userTransactions.filter(t => t.type === 'debit').reduce((sum, t) => sum + t.amount, 0);
+                
+                financialInfo.innerHTML = `
+                    <div><strong>الرصيد الحالي:</strong> ${user.balance.toFixed(2)} ج</div>
+                    <div><strong>إجمالي الإيداعات:</strong> ${totalDeposits.toFixed(2)} ج</div>
+                    <div><strong>إجمالي السحوبات:</strong> ${totalWithdrawals.toFixed(2)} ج</div>
+                    <div><strong>عدد المعاملات:</strong> ${userTransactions.length}</div>
+                    <div><strong>آخر معاملة:</strong> ${userTransactions.length > 0 ? userTransactions[0].date : 'لا يوجد'}</div>
+                `;
+                
+                // تحديث نص زر تغيير حالة المستخدم
+                const toggleBtn = document.getElementById('toggle-user-status-btn');
+                toggleBtn.textContent = user.isActive ? 'حظر المستخدم' : 'تفعيل المستخدم';
+                toggleBtn.style.backgroundColor = user.isActive ? 'var(--error-color)' : 'var(--success-color)';
+                
+                document.getElementById('admin-user-details-modal').style.display = 'block';
+            },
+            
+            toggleUserStatus() {
+                const user = App.Utils.getUserById(this.currentUserId);
+                if (!user) return;
+                
+                const newStatus = !user.isActive;
+                user.isActive = newStatus;
+                
+                const statusText = newStatus ? 'مفعل' : 'محظور';
+                App.Utils.showToast(`تم ${statusText} حساب المستخدم ${user.fullName}`, 'success');
+                
+                // تحديث الزر والنافذة
+                const toggleBtn = document.getElementById('toggle-user-status-btn');
+                toggleBtn.textContent = newStatus ? 'حظر المستخدم' : 'تفعيل المستخدم';
+                toggleBtn.style.backgroundColor = newStatus ? 'var(--error-color)' : 'var(--success-color)';
+                
+                // تحديث القائمة
+                this.renderList('');
+            },
+            
+            showCreditForm(type) {
+                const user = App.Utils.getUserById(this.currentUserId);
+                if (!user) return;
+                
+                const title = type === 'deposit' ? 'شحن رصيد للمستخدم' : 'سحب رصيد من المستخدم';
+                const buttonText = type === 'deposit' ? 'شحن' : 'سحب';
+                const buttonColor = type === 'deposit' ? 'var(--success-color)' : 'var(--warning-color)';
+                
+                document.getElementById('credit-modal-title').textContent = `${title}: ${user.fullName}`;
+                document.getElementById('credit-submit-btn').textContent = buttonText;
+                document.getElementById('credit-submit-btn').style.backgroundColor = buttonColor;
+                
+                // حفظ نوع العملية في الزر
+                document.getElementById('credit-submit-btn').dataset.action = type;
+                
+                // إعادة تعيين النموذج
+                document.getElementById('credit-amount').value = '';
+                document.getElementById('credit-note').value = '';
+                
+                document.getElementById('user-credit-modal').style.display = 'block';
+            },
+            
+            processCredit() {
+                const amountInput = document.getElementById('credit-amount');
+                const noteInput = document.getElementById('credit-note');
+                const action = document.getElementById('credit-submit-btn').dataset.action;
+                
+                const amount = parseFloat(amountInput.value);
+                if (isNaN(amount) || amount <= 0) {
+                    App.Utils.showToast('المبلغ غير صالح', 'error');
+                    return;
+                }
+                
+                const user = App.Utils.getUserById(this.currentUserId);
+                if (!user) return;
+                
+                if (action === 'withdraw' && user.balance < amount) {
+                    App.Utils.showToast('رصيد المستخدم غير كافٍ للسحب', 'error');
+                    return;
+                }
+                
+                // تطبيق العملية
+                if (action === 'deposit') {
+                    user.balance += amount;
+                    App.Data.transactions.unshift({
+                        id: Date.now(),
+                        userId: user.id,
+                        type: 'charge',
+                        amount: amount,
+                        desc: noteInput.value || 'شحن إداري',
+                        date: 'الآن'
+                    });
+                    App.Utils.showToast(`تم شحن ${amount} للمستخدم ${user.fullName}`, 'success');
+                } else {
+                    user.balance -= amount;
+                    App.Data.transactions.unshift({
+                        id: Date.now(),
+                        userId: user.id,
+                        type: 'debit',
+                        amount: amount,
+                        desc: noteInput.value || 'سحب إداري',
+                        date: 'الآن'
+                    });
+                    App.Utils.showToast(`تم سحب ${amount} من المستخدم ${user.fullName}`, 'success');
+                }
+                
+                // إغلاق النافذة وتحديث البيانات
+                document.getElementById('user-credit-modal').style.display = 'none';
+                this.showUserDetails(this.currentUserId);
+                this.renderList('');
+            },
+            
+            resetUserPassword() {
+                const user = App.Utils.getUserById(this.currentUserId);
+                if (!user) return;
+                
+                // إنشاء كلمة مرور جديدة عشوائية
+                const newPassword = Math.random().toString(36).slice(-8);
+                user.password = newPassword;
+                
+                App.Utils.showToast(`تم إعادة تعيين كلمة مرور المستخدم ${user.fullName}. كلمة المرور الجديدة: ${newPassword}`, 'success');
+                this.showUserDetails(this.currentUserId);
+            },
+            
+            deleteUser() {
+                if (!confirm('هل أنت متأكد من حذف هذا المستخدم؟ لا يمكن التراجع عن هذا الإجراء.')) {
+                    return;
+                }
+                
+                const user = App.Utils.getUserById(this.currentUserId);
+                if (!user) return;
+                
+                // منع حذف المدير
+                if (user.isAdmin) {
+                    App.Utils.showToast('لا يمكن حذف حساب المدير', 'error');
+                    return;
+                }
+                
+                App.Data.users = App.Data.users.filter(u => u.id !== this.currentUserId);
+                App.Utils.showToast(`تم حذف المستخدم ${user.fullName}`, 'success');
+                
+                document.getElementById('admin-user-details-modal').style.display = 'none';
+                this.renderList('');
+            }
+        },
+        
+        Messages: {
+            currentChatId: null,
+            renderList() {
+                const list = document.getElementById('admin-messages-list');
+                list.innerHTML = '';
+                App.Data.messages.forEach(chat => {
+                     const user = App.Utils.getUserById(chat.userId) || {fullName:'Unknown'};
+                     list.innerHTML += `
+                        <li class="${chat.replied ? 'list-item-replied' : 'list-item-pending'}" onclick="App.Admin.Messages.openChat(${chat.id})">
+                            <span>${chat.title} - ${user.fullName}</span>
+                            <small>${chat.replied ? 'تم الرد' : 'انتظار'}</small>
+                        </li>
+                     `;
+                });
+            },
+            openChat(chatId) {
+                this.currentChatId = chatId;
+                const chat = App.Data.messages.find(m => m.id === chatId);
+                App.Navigation.showScreen('admin-message-chat-screen');
+                this.renderChat(chat);
+            },
+            renderChat(chat) {
+                const container = document.getElementById('admin-chat-container');
+                container.innerHTML = '';
+                chat.conversation.forEach(msg => {
+                    container.innerHTML += `<div class="chat-message ${msg.sender==='admin'?'user':'admin'}" style="align-self:${msg.sender==='admin'?'flex-end':'flex-start'}; background-color:${msg.sender==='admin'?'var(--primary-color)':'#eee'}; color:${msg.sender==='admin'?'#fff':'#333'}">${msg.text}</div>`;
+                });
+            },
+            reply(text) {
+                const chat = App.Data.messages.find(m => m.id === this.currentChatId);
+                chat.conversation.push({ sender: 'admin', text: text, date: 'الآن' });
+                chat.replied = true;
+                this.renderChat(chat);
+                App.Utils.sendNotification(chat.userId, `رد جديد من الدعم على: ${chat.title}`);
+            }
+        },
+        
+        Ads: {
+            renderAdsList() {
+                const list = document.getElementById('admin-ads-list');
+                list.innerHTML = App.Data.ads.map(ad => `<li><img src="${ad.image}" style="width:30px"> ${ad.title} <button onclick="App.Data.ads=App.Data.ads.filter(a=>a.id!=${ad.id}); App.Admin.Ads.renderAdsList()">حذف</button></li>`).join('');
+            },
+            async addAd(form, file) {
+                try {
+                    const base64 = await App.Utils.fileToBase64(file);
+                    App.Data.ads.push({ id: Date.now(), title: form.get('title'), image: base64, link: form.get('link') });
+                    this.renderAdsList();
+                    App.Utils.showToast('تمت الإضافة', 'success');
+                } catch(e) { App.Utils.showToast('خطأ صورة', 'error'); }
+            }
+        },
+        
+        Notifications: {
+             toggleUserSelect(val) {
+                 document.getElementById('single-user-select-container').style.display = val === 'single' ? 'block' : 'none';
+                 if(val === 'single') this.searchUsers('');
+             },
+             searchUsers(val) {
+                 const select = document.getElementById('notification-user-select');
+                 select.disabled = false;
+                 select.innerHTML = App.Data.users.filter(u=>u.fullName.includes(val)).map(u=>`<option value="${u.id}">${u.fullName}</option>`).join('');
+             },
+             updateUnreadCount() { /* ... */ }
+        },
+        Settings: {
+            loadSettings() { 
+                document.getElementById('vodafone-cash-number-input').value = App.Data.vodafoneCash; 
+                document.getElementById('about-us-content-input').value = App.Data.aboutUsContent; 
+            },
+            updateSettings(data) { 
+                App.Data.vodafoneCash = data.get('vodafoneCash'); 
+                App.Data.aboutUsContent = data.get('aboutUsContent'); 
+                App.Utils.showToast('تم الحفظ','success'); 
+            }
+        }
+    },
+
+    // --- Bind Events ---
+    bindEvents() {
+        // Auth Forms
+        document.getElementById('login-form').onsubmit = (e) => { 
+            e.preventDefault(); 
+            App.Auth.login(e.target.phone.value, e.target.password.value); 
+        };
+        document.getElementById('register-form').onsubmit = (e) => { 
+            e.preventDefault(); 
+            App.Auth.register(Object.fromEntries(new FormData(e.target))); 
+        };
+        
+        // Forgot Password Form
+        document.getElementById('forgot-password-form').onsubmit = (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            App.Auth.forgotPassword(formData.get('phone'), formData.get('email'));
+        };
+        
+        // Charge Form
+        document.getElementById('charge-form').onsubmit = (e) => { 
+            e.preventDefault(); 
+            App.Wallet.submitChargeRequest(new FormData(e.target), document.getElementById('charge-image-file').files[0]); 
+        };
+        
+        // Chat Forms
+        document.getElementById('contact-us-form').onsubmit = (e) => { 
+            e.preventDefault(); 
+            App.Messages.startNewChat(e.target[0].value, e.target[1].value, document.getElementById('contact-image-file').files[0]);
+            e.target.reset();
+        };
+        document.getElementById('reply-message-form').onsubmit = (e) => {
+            e.preventDefault();
+            App.Messages.sendReply(e.target[0].value, null);
+            e.target[0].value = '';
+        };
+        document.getElementById('admin-reply-form').onsubmit = (e) => {
+            e.preventDefault();
+            App.Admin.Messages.reply(e.target[0].value);
+            e.target[0].value = '';
+        };
+
+        // Admin Forms
+        document.getElementById('add-comp-form').onsubmit = (e) => { 
+            e.preventDefault(); 
+            App.Admin.Competitions.addCompetition(new FormData(e.target), document.getElementById('comp-image-file').files[0]); 
+        };
+        document.getElementById('add-question-form').onsubmit = (e) => { 
+            e.preventDefault(); 
+            App.Admin.Questions.add(new FormData(e.target)); 
+        };
+        document.getElementById('add-ad-form').onsubmit = (e) => { 
+            e.preventDefault(); 
+            App.Admin.Ads.addAd(new FormData(e.target), document.getElementById('ad-image-file').files[0]); 
+        };
+        document.getElementById('send-notification-form').onsubmit = (e) => { 
+            e.preventDefault(); 
+            const d=new FormData(e.target); 
+            App.Utils.sendNotification(d.get('target')==='single'?d.get('userId'):'all', d.get('message')); 
+            App.Utils.showToast('تم الإرسال','success'); 
+        };
+        document.getElementById('settings-form').onsubmit = (e) => { 
+            e.preventDefault(); 
+            App.Admin.Settings.updateSettings(new FormData(e.target)); 
+        };
+        
+        // User Credit Form
+        document.getElementById('user-credit-form').onsubmit = (e) => {
+            e.preventDefault();
+            App.Admin.Users.processCredit();
+        };
+        
+        // File Labels
+        document.querySelectorAll('input[type="file"]').forEach(input => {
+            input.onchange = (e) => { if(e.target.files[0]) e.target.previousElementSibling.querySelector('span').textContent = e.target.files[0].name; };
+        });
+    },
+
+    init() {
+        this.bindEvents();
+        this.renderCompetitions();
+        this.Auth.updateAuthActionLink();
+        
+        // تحديث عدادات الإدارة
+        App.Admin.PasswordRecovery.updateCount();
+        
+        // الملفات
+        if(this.Data.user && this.Data.user.isAdmin) document.getElementById('admin-panel-link').style.display = 'flex';
+    },
+    
+    // الملف الشخصي
+    Profile: {
+        loadProfile() { 
+            const u = App.Data.user;
+            if (!u) return;
+            document.getElementById('profile-image-view').src = u.image;
+            document.getElementById('profile-full-name').textContent = u.fullName;
+            document.getElementById('profile-phone-email').textContent = `${u.phone} | ${u.email}`;
+        }
+    },
+    
+    Suggestions: {
+         renderList() { /* نفس المنطق القديم */ }
+    }
+};
+
+document.addEventListener('DOMContentLoaded', () => App.init());
